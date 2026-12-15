@@ -23,6 +23,7 @@ import {
 import { getApiError } from '@/lib/api-error';
 import { type IAccountManager } from '@/types/user';
 import { createAssignment } from '@/services/assignments.service';
+import type { VaHireSummary } from '@/services/client-accounts.service';
 import { type IAssignment } from '@/types/assignment';
 import { Section } from '@/components/shared/form-layout';
 import { Field } from '@/components/shared/form-layout';
@@ -51,6 +52,20 @@ const createSchema = z
   });
 type CreateFormData = z.infer<typeof createSchema>;
 
+/** "Filled from the ATS hire: Virtual Bookkeeper · hired Mar 12, 2026 · 45 h a week" */
+function hireHint(hire: VaHireSummary): string {
+  const parts = [
+    hire.jobTitle,
+    hire.startDate
+      ? `hired ${new Date(`${hire.startDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+      : null,
+    hire.weeklyHours
+      ? `${hire.weeklyHours} h a week`
+      : 'no office hours in the ATS',
+  ].filter(Boolean);
+  return `Filled from the ATS hire: ${parts.join(' · ')}. You can change any of it.`;
+}
+
 export function CreateAssignmentForm({
   clients,
   assignments,
@@ -69,6 +84,7 @@ export function CreateAssignmentForm({
     handleSubmit,
     control,
     setValue,
+    getFieldState,
     formState: { errors, isSubmitting, isValid },
   } = useForm<CreateFormData>({
     resolver: zodResolver(createSchema),
@@ -80,12 +96,44 @@ export function CreateAssignmentForm({
   const { data: clientVas = [], isLoading: vasLoading } =
     useHiredVasForClientQuery(selectedClientId || undefined);
 
-  // VAs already on an active/on_hold assignment
-  const activeCandidateIds = new Set(
-    assignments
-      .filter(a => a.status === 'active' || a.status === 'on_hold')
+  // Open (active / on hold) assignments: a VA may work for several clients,
+  // but only once per client, so the same pair is blocked here and on the
+  // server.
+  const openAssignments = assignments.filter(
+    a => a.status === 'active' || a.status === 'on_hold'
+  );
+  const assignedHere = new Set(
+    openAssignments
+      .filter(a => a.clientId === selectedClientId)
       .map(a => a.candidateId)
   );
+  const assignedElsewhere = new Set(
+    openAssignments
+      .filter(a => a.clientId !== selectedClientId)
+      .map(a => a.candidateId)
+  );
+
+  const selectedCandidateId = useWatch({ control, name: 'candidateId' });
+  const selectedHire =
+    clientVas.find(v => v.id === selectedCandidateId)?.hire ?? null;
+
+  /**
+   * Fills start date, service type and weekly hours from the VA's ATS hire.
+   * A field the admin has already typed in is left alone.
+   */
+  function prefillFromHire(candidateId: string) {
+    const hire = clientVas.find(v => v.id === candidateId)?.hire;
+    if (!hire) return;
+    const opts = { shouldValidate: true, shouldDirty: false } as const;
+    const untouched = (name: 'startDate' | 'serviceType' | 'weeklyHours') =>
+      !getFieldState(name).isDirty;
+    if (hire.startDate && untouched('startDate'))
+      setValue('startDate', hire.startDate, opts);
+    if (hire.jobTitle && untouched('serviceType'))
+      setValue('serviceType', hire.jobTitle.slice(0, 100), opts);
+    if (hire.weeklyHours && untouched('weeklyHours'))
+      setValue('weeklyHours', hire.weeklyHours, opts);
+  }
 
   const [serverError, setServerError] = useState('');
 
@@ -177,8 +225,10 @@ export function CreateAssignmentForm({
               : vasLoading
                 ? 'Loading VAs…'
                 : clientVas.length === 0
-                  ? 'No hired VAs for this client'
-                  : undefined
+                  ? 'No VAs are hired for this client in the ATS'
+                  : selectedHire
+                    ? hireHint(selectedHire)
+                    : 'Only VAs hired for this client in the ATS are listed'
           }
         >
           <Controller
@@ -187,7 +237,10 @@ export function CreateAssignmentForm({
             render={({ field }) => (
               <Select
                 value={field.value || undefined}
-                onValueChange={field.onChange}
+                onValueChange={v => {
+                  field.onChange(v);
+                  prefillFromHire(v);
+                }}
                 disabled={
                   !selectedClientId || vasLoading || clientVas.length === 0
                 }
@@ -201,20 +254,26 @@ export function CreateAssignmentForm({
                 </SelectTrigger>
                 <SelectContent>
                   {clientVas.map(v => {
-                    const hasAssignment = activeCandidateIds.has(v.id);
+                    const here = assignedHere.has(v.id);
+                    const elsewhere = assignedElsewhere.has(v.id);
                     return (
-                      <SelectItem key={v.id} value={v.id}>
+                      <SelectItem key={v.id} value={v.id} disabled={here}>
                         <span className="flex items-center gap-2">
                           {v.firstName} {v.lastName}
-                          {hasAssignment ? (
-                            <span className="ml-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] rounded px-1.5 py-0.5 bg-white/[0.04] text-text-secondary ring-1 ring-[rgba(255,255,255,0.08)]">
-                              Assigned
-                            </span>
-                          ) : (
-                            <span className="ml-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] rounded px-1.5 py-0.5 bg-white/[0.04] text-text-tertiary ring-1 ring-[rgba(255,255,255,0.08)]">
-                              Free
-                            </span>
-                          )}
+                          <span
+                            className={
+                              'ml-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] rounded px-1.5 py-0.5 bg-white/[0.04] ring-1 ring-[rgba(255,255,255,0.08)] ' +
+                              (here || elsewhere
+                                ? 'text-text-secondary'
+                                : 'text-text-tertiary')
+                            }
+                          >
+                            {here
+                              ? 'Already assigned here'
+                              : elsewhere
+                                ? 'Also on other clients'
+                                : 'Free'}
+                          </span>
                         </span>
                       </SelectItem>
                     );

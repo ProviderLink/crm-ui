@@ -41,12 +41,31 @@ export async function getClientAccount(
   }
 }
 
+/** A VA's latest ATS hire with a client, used to fill in a new assignment. */
+export interface VaHireSummary {
+  applicationId: string;
+  jobTitle: string | null;
+  /** Hire day, YYYY-MM-DD in the company time zone. */
+  startDate: string | null;
+  employmentType: 'full_time' | 'part_time' | null;
+  /** From the ATS office hours; null when none are set. */
+  weeklyHours: number | null;
+}
+
+export interface HiredVa {
+  id: string;
+  firstName: string;
+  lastName: string;
+  /** Missing from older servers; treat as unknown. */
+  hire?: VaHireSummary | null;
+}
+
 export async function getHiredVasForClient(
   clientId: string
-): Promise<{ id: string; firstName: string; lastName: string }[]> {
-  const { data } = await api.get<{
-    data: { id: string; firstName: string; lastName: string }[];
-  }>(`/crm/client-accounts/${clientId}/hired-vas`);
+): Promise<HiredVa[]> {
+  const { data } = await api.get<{ data: HiredVa[] }>(
+    `/crm/client-accounts/${clientId}/hired-vas`
+  );
   return data.data;
 }
 
