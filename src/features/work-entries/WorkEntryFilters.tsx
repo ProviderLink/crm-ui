@@ -10,11 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  WORK_ENTRY_CATEGORIES,
-  WORK_ENTRY_STATUSES,
-  type WorkEntryStatus,
-} from '@/types/work-entry';
+import { WORK_ENTRY_STATUSES, type WorkEntryStatus } from '@/types/work-entry';
 
 import { statusLabel } from './format';
 
@@ -24,6 +20,7 @@ export function WorkEntryFilters({
   status,
   onStatusChange,
   category,
+  categories,
   onCategoryChange,
   dateFrom,
   onDateFromChange,
@@ -39,6 +36,7 @@ export function WorkEntryFilters({
   status: string;
   onStatusChange: (v: string) => void;
   category: string;
+  categories: string[];
   onCategoryChange: (v: string) => void;
   dateFrom: string;
   onDateFromChange: (v: string) => void;
@@ -85,7 +83,7 @@ export function WorkEntryFilters({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All categories</SelectItem>
-          {WORK_ENTRY_CATEGORIES.map(c => (
+          {categories.map(c => (
             <SelectItem key={c} value={c}>
               {c}
             </SelectItem>

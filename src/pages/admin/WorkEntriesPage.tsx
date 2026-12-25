@@ -16,6 +16,7 @@ import {
 
 import type { IWorkEntry } from '@/types/work-entry';
 
+import { categoryOptions } from '@/features/work-entries/category-options';
 import { buildWorkEntryColumns } from '@/features/work-entries/columns';
 import { WorkEntryDrawer } from '@/features/work-entries/WorkEntryDrawer';
 import { WorkEntryFilters } from '@/features/work-entries/WorkEntryFilters';
@@ -118,6 +119,7 @@ export default function WorkEntriesPage() {
           status={status}
           onStatusChange={setStatus}
           category={category}
+          categories={categoryOptions(entriesInRange, category)}
           onCategoryChange={setCategory}
           dateFrom={dateFrom}
           onDateFromChange={setDateFrom}

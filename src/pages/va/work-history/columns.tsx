@@ -9,6 +9,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { quantityColumn } from '@/features/work-entries/quantity-column';
 import { formatMinutes } from '@/lib/time';
 import type { IWorkEntry, WorkEntryStatus } from '@/types/work-entry';
 
@@ -79,6 +80,7 @@ export function buildWorkHistoryColumns({
         </div>
       ),
     },
+    quantityColumn,
     {
       accessorKey: 'timeSpent',
       header: 'Time',

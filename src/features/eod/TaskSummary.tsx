@@ -1,3 +1,4 @@
+import { hasBlocker } from '@/lib/blockers';
 import type { IEodSubmission, IEodWorkEntry } from '@/types/eod-submission';
 
 const STATUS_LABEL: Record<IEodWorkEntry['status'], string> = {
@@ -26,7 +27,7 @@ export function TaskSummary({ eod }: { eod: IEodSubmission }) {
   }
 
   const done = entries.filter(e => e.status === 'completed').length;
-  const hasBlockers = !!eod.blockers?.trim();
+  const hasBlockers = hasBlocker(eod);
   return (
     <div
       className="min-w-0"

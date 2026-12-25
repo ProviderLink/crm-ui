@@ -1,15 +1,3 @@
-export const WORK_ENTRY_CATEGORIES = [
-  'Administrative',
-  'Clinical Coordination',
-  'Data Entry',
-  'Communication',
-  'Research',
-  'Scheduling',
-  'Other',
-] as const;
-
-export type WorkEntryCategory = (typeof WORK_ENTRY_CATEGORIES)[number];
-
 export const WORK_ENTRY_STATUSES = [
   'completed',
   'in_progress',
@@ -32,8 +20,10 @@ export interface IWorkEntry {
   companyName?: string;
   entryDate: string; // 'YYYY-MM-DD'
   entryTime: string; // 'HH:MM'
-  taskCategory: WorkEntryCategory;
+  taskCategory: string;
   taskDescription: string;
+  /** Missing on entries logged before the form asked for it. */
+  quantity?: number | null;
   timeSpent: number; // minutes
   status: WorkEntryStatus;
   notes?: string;
@@ -44,8 +34,9 @@ export interface CreateWorkEntryPayload {
   assignmentId: string;
   entryDate: string;
   entryTime: string;
-  taskCategory: WorkEntryCategory;
+  taskCategory: string;
   taskDescription: string;
+  quantity: number;
   timeSpent: number;
   status: WorkEntryStatus;
   notes?: string;
@@ -54,8 +45,9 @@ export interface CreateWorkEntryPayload {
 export interface UpdateWorkEntryPayload {
   entryDate?: string;
   entryTime?: string;
-  taskCategory?: WorkEntryCategory;
+  taskCategory?: string;
   taskDescription?: string;
+  quantity?: number;
   timeSpent?: number;
   status?: WorkEntryStatus;
   notes?: string;

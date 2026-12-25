@@ -21,12 +21,15 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   COMMUNICATED_WITH_CLIENT_LABELS,
   COMMUNICATED_WITH_CLIENT_OPTIONS,
+  type IEodSubmission,
 } from '@/types/eod-submission';
 
+import { EodNotice } from './EodNotice';
 import { AlreadySubmittedCard } from './eod-submit/AlreadySubmittedCard';
 import { Field, Section } from '@/components/shared/form-layout';
 import {
   AssignmentSelect,
+  AssignmentText,
   FormActions,
   FormMessageCard,
   FormPage,
@@ -38,17 +41,30 @@ import { useEodSubmitForm } from './eod-submit/use-eod-submit-form';
 import { WorkEntryCard } from './eod-submit/WorkEntryCard';
 
 export default function EodSubmitPage() {
+  return <EodForm />;
+}
+
+/** The report form, for a new report or (`editing`) today's submitted one. */
+export function EodForm({
+  editing,
+  editingRole,
+}: {
+  editing?: IEodSubmission;
+  /** The role the edited report belongs to; it cannot be changed. */
+  editingRole?: { serviceType?: string | null; companyName?: string };
+}) {
   const navigate = useNavigate();
-  const f = useEodSubmitForm();
+  const f = useEodSubmitForm(editing);
   const { control, register, setValue, errors, assignments } = f;
 
-  const title = 'End of Day Report';
-  const description =
-    'Submit your daily work summary to keep your team updated';
+  const title = editing ? 'Edit End of Day Report' : 'End of Day Report';
+  const description = editing
+    ? 'You can change this report until the end of today, company time'
+    : 'Submit your daily work summary to keep your team updated';
 
   if (f.loading) return <FormPageSkeleton rows={4} />;
 
-  if (f.assignmentsError) {
+  if (!editing && f.assignmentsError) {
     return (
       <FormPage title={title} description={description}>
         <FormMessageCard tone="error">
@@ -58,7 +74,7 @@ export default function EodSubmitPage() {
     );
   }
 
-  if (assignments.length === 0) {
+  if (!editing && assignments.length === 0) {
     return (
       <FormPage title={title} description={description}>
         <FormMessageCard>
@@ -68,11 +84,14 @@ export default function EodSubmitPage() {
     );
   }
 
-  if (f.alreadySubmitted) {
+  const { submittedEod } = f;
+  if (submittedEod) {
     return (
       <FormPage title={title} description={description}>
+        <EodNotice />
         <AlreadySubmittedCard
           dateLabel="today"
+          onEdit={() => navigate(`/va/eod/${submittedEod._id}/edit`)}
           onViewHistory={() => navigate('/va/eod/history')}
         />
       </FormPage>
@@ -85,6 +104,7 @@ export default function EodSubmitPage() {
 
   return (
     <FormPage title={title} description={description}>
+      {!editing && <EodNotice />}
       <form
         onSubmit={f.onFormSubmit}
         noValidate
@@ -101,11 +121,19 @@ export default function EodSubmitPage() {
           {/* ── Assignment ── */}
           <Section icon={<Briefcase size={14} />} title="Assignment">
             <Field label="Assigned role" error={errors.assignmentId?.message}>
-              <AssignmentSelect
-                control={control}
-                assignments={assignments}
-                narrow
-              />
+              {editing ? (
+                <AssignmentText
+                  role={editingRole?.serviceType ?? 'VA Service'}
+                  companyName={editingRole?.companyName}
+                  narrow
+                />
+              ) : (
+                <AssignmentSelect
+                  control={control}
+                  assignments={assignments}
+                  narrow
+                />
+              )}
             </Field>
           </Section>
 
@@ -249,8 +277,8 @@ export default function EodSubmitPage() {
 
         <FormActions
           submitting={f.isSubmitting}
-          submitLabel="Submit EOD report"
-          submittingLabel="Submitting…"
+          submitLabel={editing ? 'Save changes' : 'Submit EOD report'}
+          submittingLabel={editing ? 'Saving…' : 'Submitting…'}
           onCancel={() => navigate(-1)}
         />
       </form>

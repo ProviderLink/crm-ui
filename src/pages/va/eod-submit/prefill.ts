@@ -9,8 +9,8 @@ export function rowsFromWorkEntries(entries: IWorkEntry[]): EodRow[] {
   return entries.map(entry => ({
     task: entry.taskCategory,
     description: entry.taskDescription,
-    // Work entries have no quantity; each one is a single piece of work.
-    quantity: 1,
+    // Older entries have no quantity; each counts as one piece of work.
+    quantity: entry.quantity ?? 1,
     status: entry.status,
     timeSpent: entry.timeSpent,
   }));

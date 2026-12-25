@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   useAllAssignmentsQuery,
   useCompanyDay,
+  useDaysOff,
   useEodSubmissionsQuery,
   usePerformanceReviewsQuery,
   useSurveyRemindersQuery,
@@ -92,6 +93,8 @@ export function NeedsAttentionCard({ prefix }: { prefix: '/admin' | '/am' }) {
     isAccountManager ? user?.id : undefined
   );
   const eodsQuery = useEodSubmissionsQuery({ date: today });
+  const daysOffQuery = useDaysOff(today);
+  const { daysOff } = daysOffQuery;
   const remindersQuery = useSurveyRemindersQuery();
   const reviewsQuery = usePerformanceReviewsQuery();
   const { data: assignments = [] } = assignmentsQuery;
@@ -100,20 +103,26 @@ export function NeedsAttentionCard({ prefix }: { prefix: '/admin' | '/am' }) {
   const { data: reviews = [] } = reviewsQuery;
   const vaName = useVaNames();
   const clientName = useClientNames();
-  const queries = [assignmentsQuery, eodsQuery, remindersQuery, reviewsQuery];
+  const queries = [
+    assignmentsQuery,
+    eodsQuery,
+    daysOffQuery,
+    remindersQuery,
+    reviewsQuery,
+  ];
   const loading = queries.some(q => q.isLoading);
   const loadError = queries.find(q => q.error)?.error;
 
   const missing = useMemo<Item[]>(() => {
     const done = new Set(eodsToday.map(e => e.assignmentId));
     return assignments
-      .filter(a => isReportDue(a, today) && !done.has(a._id))
+      .filter(a => isReportDue(a, today, daysOff) && !done.has(a._id))
       .map(a => ({
         key: a._id,
         title: a.candidateName || vaName[a.candidateId] || 'VA',
         note: a.companyName || clientName[a.clientId] || '',
       }));
-  }, [assignments, eodsToday, today, vaName, clientName]);
+  }, [assignments, eodsToday, today, daysOff, vaName, clientName]);
 
   // For an AM, only reminders and reviews tied to their own assignments.
   const scoped = useMemo(() => {

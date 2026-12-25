@@ -6,6 +6,7 @@ import { StatTile } from '@/components/shared/StatTile';
 import { Pill, type PillTone } from '@/components/shared/Pill';
 import { SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useEodSubmissionQuery } from '@/hooks/queries';
+import { hasBlocker } from '@/lib/blockers';
 import { getApiError } from '@/lib/api-error';
 import { formatDateTime, formatDateWeekday, initialsOf } from '@/lib/format';
 import { WORK_STATUS_TONE } from '@/lib/status-styles';
@@ -120,7 +121,7 @@ function WorkList({ eod }: { eod: IEodSubmission }) {
 function EodBody({ eod }: { eod: IEodSubmission }) {
   const entries = eod.workEntries ?? [];
   const done = entries.filter(e => e.status === 'completed').length;
-  const hasBlockers = !!eod.blockers?.trim();
+  const hasBlockers = hasBlocker(eod);
 
   return (
     <div className="space-y-6">
@@ -250,6 +251,8 @@ export function EodDetailSheet({
         <div className="flex items-center gap-2 border-t border-border px-6 py-3 text-xs text-muted-foreground">
           <ClockIcon className="size-3.5" />
           Submitted {formatDateTime(eod.createdAt)}
+          {eod.clientEmailedAt &&
+            ` · Emailed to client ${formatDateTime(eod.clientEmailedAt)}`}
         </div>
       )}
     </DetailDrawer>

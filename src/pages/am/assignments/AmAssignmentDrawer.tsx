@@ -13,6 +13,7 @@ import {
   useAssignmentQuery,
   useClientAccountQuery,
   useCrmAccountsListQuery,
+  useDaysOff,
   useEodSubmissionsQuery,
   usePerformanceReviewsQuery,
   useSurveyRemindersQuery,
@@ -80,6 +81,7 @@ function AmAssignmentDetail({ id, today }: { id: string; today: string }) {
     assignment ? { candidateId: assignment.candidateId } : undefined
   );
   const { data: allReminders = [] } = useSurveyRemindersQuery();
+  const { daysOff } = useDaysOff(today);
 
   if (!assignment)
     return <AssignmentDetailFallback loading={loadingAssignment} />;
@@ -112,7 +114,7 @@ function AmAssignmentDetail({ id, today }: { id: string; today: string }) {
     assignment.status === 'active'
       ? submittedToday
         ? 'Submitted'
-        : isReportDue(assignment, today)
+        : isReportDue(assignment, today, daysOff)
           ? 'Missing'
           : 'Not due'
       : '—';

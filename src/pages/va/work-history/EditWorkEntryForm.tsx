@@ -16,18 +16,20 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { TimePickerField } from '@/components/ui/time-picker-field';
 import { useCompanyDay } from '@/hooks/queries';
+import { getApiError } from '@/lib/api-error';
 import { WORK_STATUS_DOT } from '@/lib/status-styles';
 import { dateKeyToLocalDate } from '@/lib/time';
 import { updateWorkEntry } from '@/services/work-entries.service';
 import {
-  WORK_ENTRY_CATEGORIES,
   WORK_ENTRY_STATUS_LABELS,
   WORK_ENTRY_STATUSES,
   type IWorkEntry,
 } from '@/types/work-entry';
 
 import { Field, Section } from '@/components/shared/form-layout';
+import { CategorySelect } from '../CategorySelect';
 import { DurationPresets } from '../duration-presets';
+import { TaskField } from '../TaskField';
 import {
   editWorkEntrySchema,
   type EditWorkEntryForm as EditWorkEntryFormValues,
@@ -41,6 +43,8 @@ function toFormValues(entry: IWorkEntry): EditFormData {
     entryTime: entry.entryTime ?? '',
     taskCategory: entry.taskCategory,
     taskDescription: entry.taskDescription,
+    // Entries from before this was asked start empty, so the VA fills it in.
+    quantity: entry.quantity ?? NaN,
     timeSpent: entry.timeSpent,
     status: entry.status,
     notes: entry.notes ?? '',
@@ -76,8 +80,8 @@ export function EditWorkEntryForm({
     try {
       await updateWorkEntry(entry._id, data);
       onSuccess();
-    } catch {
-      setServerError('Failed to save. Please try again.');
+    } catch (err) {
+      setServerError(getApiError(err, 'Failed to save. Please try again.'));
     }
   }
 
@@ -149,26 +153,22 @@ export function EditWorkEntryForm({
 
         <Section icon={<FileText size={14} />} title="Task">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Category" error={errors.taskCategory?.message}>
-              <Controller
-                control={control}
-                name="taskCategory"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {WORK_ENTRY_CATEGORIES.map(cat => (
-                        <SelectItem key={cat} value={cat}>
-                          {cat}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Category" error={errors.taskCategory?.message}>
+                <Controller
+                  control={control}
+                  name="taskCategory"
+                  render={({ field }) => (
+                    <CategorySelect
+                      assignmentId={entry.assignmentId}
+                      value={field.value}
+                      onChange={field.onChange}
+                      saved={entry.taskCategory}
+                    />
+                  )}
+                />
+              </Field>
+            </div>
             <Field label="Status" error={errors.status?.message}>
               <Controller
                 control={control}
@@ -194,15 +194,29 @@ export function EditWorkEntryForm({
                 )}
               />
             </Field>
+            <Field label="Quantity" error={errors.quantity?.message}>
+              <Input
+                type="number"
+                min={1}
+                step={1}
+                placeholder="How many you did"
+                {...register('quantity', { valueAsNumber: true })}
+              />
+            </Field>
           </div>
 
-          <Field label="Description" error={errors.taskDescription?.message}>
-            <Textarea
-              {...register('taskDescription')}
-              rows={3}
-              className="resize-none"
-            />
-          </Field>
+          <Controller
+            control={control}
+            name="taskDescription"
+            render={({ field }) => (
+              <TaskField
+                assignmentId={entry.assignmentId}
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.taskDescription?.message}
+              />
+            )}
+          />
         </Section>
 
         <Section icon={<StickyNote size={14} />} title="Notes" optional>

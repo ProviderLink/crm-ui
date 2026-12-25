@@ -53,9 +53,10 @@ export function WorkEntryDrawer({
       {entry && (
         <>
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <StatTile label="Date" value={formatDate(entry.entryDate)} />
               <StatTile label="Started" value={entry.entryTime || '—'} />
+              <StatTile label="Quantity" value={entry.quantity ?? '—'} />
               <StatTile
                 label="Time spent"
                 value={formatMinutes(entry.timeSpent)}

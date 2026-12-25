@@ -4,6 +4,7 @@ import {
   useAllAssignmentsQuery,
   useClientAccountsQuery,
   useCompanyDay,
+  useDaysOff,
   useEodSubmissionsQuery,
   useWorkEntriesQuery,
 } from '@/hooks/queries';
@@ -38,6 +39,11 @@ export function useAmAssignments() {
   const eodsQuery = useEodSubmissionsQuery({
     dateFrom: addDaysToDateKey(today, -30),
   });
+  const {
+    daysOff,
+    isLoading: loadingDaysOff,
+    error: daysOffError,
+  } = useDaysOff(today);
   const workQuery = useWorkEntriesQuery({ dateFrom: weekStart });
   const { data: assignments = [], isLoading: loadingAssignments } =
     assignmentsQuery;
@@ -60,7 +66,7 @@ export function useAmAssignments() {
         vaName: a.candidateName || 'VA',
         clientName: a.companyName || '',
         service: a.serviceType ?? 'VA Service',
-        reportDue: isReportDue(a, today),
+        reportDue: isReportDue(a, today, daysOff),
         submittedToday: own.some(e => e.date === today),
         weekHours: weekMinutes / 60,
         lastReport:
@@ -69,13 +75,22 @@ export function useAmAssignments() {
         health: health.get(a.clientId) ?? null,
       };
     });
-  }, [assignments, eods, work, clientAccounts, today, weekStart]);
+  }, [assignments, eods, work, clientAccounts, today, daysOff, weekStart]);
 
   return {
     rows,
     today,
-    isLoading: loadingAssignments || loadingEods || loadingWork,
-    isError: assignmentsQuery.isError || eodsQuery.isError || workQuery.isError,
-    error: assignmentsQuery.error ?? eodsQuery.error ?? workQuery.error,
+    isLoading:
+      loadingAssignments || loadingEods || loadingWork || loadingDaysOff,
+    isError:
+      assignmentsQuery.isError ||
+      eodsQuery.isError ||
+      workQuery.isError ||
+      !!daysOffError,
+    error:
+      assignmentsQuery.error ??
+      eodsQuery.error ??
+      workQuery.error ??
+      daysOffError,
   };
 }

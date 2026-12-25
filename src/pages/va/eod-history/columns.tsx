@@ -1,5 +1,5 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontalIcon, Trash2Icon } from 'lucide-react';
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 
 import { RowActions } from '@/components/shared/RowActions';
 import { InitialsTile } from '@/components/shared/badges';
@@ -18,10 +18,15 @@ import { formatDate } from '@/lib/format';
 export function buildEodHistoryColumns({
   clientMap,
   assignmentMap,
+  today,
+  onEdit,
   onDelete,
 }: {
   clientMap: Map<string, string>;
   assignmentMap: Map<string, string>;
+  /** The company day; only its reports can still be edited. */
+  today: string;
+  onEdit: (eod: IEodSubmission) => void;
   onDelete: (eod: IEodSubmission) => void;
 }): ColumnDef<IEodSubmission>[] {
   return [
@@ -103,6 +108,12 @@ export function buildEodHistoryColumns({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {row.original.date === today && (
+                <DropdownMenuItem onSelect={() => onEdit(row.original)}>
+                  <PencilIcon className="size-4" />
+                  Edit
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"
                 onSelect={() => onDelete(row.original)}

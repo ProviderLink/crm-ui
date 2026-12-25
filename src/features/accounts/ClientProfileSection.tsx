@@ -80,7 +80,7 @@ export function ClientProfileSection({ clientId }: { clientId: string }) {
       ) : account ? (
         <ClientProfileView
           account={account}
-          vaCount={hiredVas.length}
+          hiredVas={hiredVas.filter(v => v.isCurrent !== false)}
           activeAssignments={
             assignments.filter(a => a.status === 'active').length
           }

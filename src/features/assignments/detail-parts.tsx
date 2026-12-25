@@ -226,8 +226,8 @@ export function AssignmentActivityTabs({
       entries.filter(
         e =>
           e.assignmentId === assignmentId &&
-          (!dateFrom || e.entryDate >= dateFrom) &&
-          (!dateTo || e.entryDate <= dateTo)
+          (!dateFrom || e.entryDate.slice(0, 10) >= dateFrom) &&
+          (!dateTo || e.entryDate.slice(0, 10) <= dateTo)
       ),
     [entries, assignmentId, dateFrom, dateTo]
   );

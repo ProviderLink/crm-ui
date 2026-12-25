@@ -79,6 +79,7 @@ export function useAccountRows() {
       : undefined;
     return {
       ...row,
+      phone: u.phone || null,
       vaWorkload: profile?.workloadLevel ?? null,
       vaActiveClients: counts?.activeClients.size ?? 0,
       vaTotalAssignments: counts?.total ?? 0,

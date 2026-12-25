@@ -5,6 +5,7 @@ import { formatMinutes } from '@/lib/time';
 import type { IWorkEntry, WorkEntryStatus } from '@/types/work-entry';
 
 import { formatDate } from '@/lib/format';
+import { quantityColumn } from './quantity-column';
 
 export function buildWorkEntryColumns({
   vaMap,
@@ -73,6 +74,7 @@ export function buildWorkEntryColumns({
         </div>
       ),
     },
+    quantityColumn,
     {
       accessorKey: 'timeSpent',
       header: 'Time',

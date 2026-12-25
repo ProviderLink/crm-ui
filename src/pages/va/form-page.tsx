@@ -80,6 +80,30 @@ export function FormMessageCard({
   );
 }
 
+/** An assignment that cannot be changed here, as plain text. */
+export function AssignmentText({
+  role,
+  companyName,
+  narrow = false,
+}: {
+  role: string;
+  companyName?: string;
+  narrow?: boolean;
+}) {
+  return (
+    <div
+      className={`flex h-10 min-w-0 flex-col justify-center rounded-md border border-border bg-white/[0.03] px-3 ${narrow ? 'sm:max-w-[calc(50%-0.5rem)]' : ''}`}
+    >
+      <span className="truncate text-sm leading-tight">{role}</span>
+      {companyName && (
+        <span className="truncate text-xs leading-tight text-muted-foreground">
+          {companyName}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /**
  * The assignment a report or entry belongs to. A lone assignment is shown as
  * plain text: setting it after mount races the Select registering its options,
@@ -105,24 +129,30 @@ export function AssignmentSelect<
         const only = assignments.length === 1 ? assignments[0]! : null;
         if (only) {
           return (
-            <div
-              className={`flex h-10 min-w-0 flex-col justify-center rounded-md border border-border bg-white/[0.03] px-3 ${narrow ? 'sm:max-w-[calc(50%-0.5rem)]' : ''}`}
-            >
-              <span className="truncate text-sm leading-tight">
-                {only.serviceType ?? only._id}
-              </span>
-              {only.companyName && (
-                <span className="truncate text-xs leading-tight text-muted-foreground">
-                  {only.companyName}
-                </span>
-              )}
-            </div>
+            <AssignmentText
+              role={only.serviceType ?? only._id}
+              companyName={only.companyName}
+              narrow={narrow}
+            />
           );
         }
+        const chosen = assignments.find(a => a._id === field.value);
         return (
           <Select value={field.value || ''} onValueChange={field.onChange}>
             <SelectTrigger>
-              <SelectValue placeholder="Select assignment" />
+              {/* Job titles can be long: one line here, in full in the list. */}
+              <SelectValue placeholder="Select assignment">
+                {chosen && (
+                  <span
+                    className="block truncate"
+                    title={chosen.serviceType ?? undefined}
+                  >
+                    {[chosen.companyName, chosen.serviceType ?? chosen._id]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                )}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {assignments.map(a => (

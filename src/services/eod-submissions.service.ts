@@ -4,6 +4,7 @@ import type {
   CreateEodPayload,
   EodContext,
   IEodSubmission,
+  UpdateEodPayload,
 } from '@/types/eod-submission';
 
 interface EodQuery {
@@ -40,6 +41,17 @@ export async function createEodSubmission(
 ): Promise<IEodSubmission> {
   const { data } = await api.post<{ data: IEodSubmission }>(
     '/crm/eod-submissions',
+    payload
+  );
+  return data.data;
+}
+
+export async function updateEodSubmission({
+  id,
+  ...payload
+}: UpdateEodPayload & { id: string }): Promise<IEodSubmission> {
+  const { data } = await api.patch<{ data: IEodSubmission }>(
+    `/crm/eod-submissions/${id}`,
     payload
   );
   return data.data;

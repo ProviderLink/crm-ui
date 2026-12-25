@@ -12,11 +12,11 @@ import { TimePickerField } from '@/components/ui/time-picker-field';
 import { QK, useCompanyDay } from '@/hooks/queries';
 import { useApiMutation } from '@/hooks/use-api-mutation';
 import { useMyAssignments } from '@/hooks/useMyAssignments';
+import { getApiError } from '@/lib/api-error';
 import { WORK_STATUS_DOT } from '@/lib/status-styles';
 import { dateKeyToLocalDate, nowTimeInZone } from '@/lib/time';
 import { createWorkEntry } from '@/services/work-entries.service';
 import {
-  WORK_ENTRY_CATEGORIES,
   WORK_ENTRY_STATUS_LABELS,
   WORK_ENTRY_STATUSES,
 } from '@/types/work-entry';
@@ -27,6 +27,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 
 import { Field, Section } from '@/components/shared/form-layout';
+import { CategorySelect } from './CategorySelect';
 import { DurationPresets } from './duration-presets';
 import {
   AssignmentSelect,
@@ -35,6 +36,8 @@ import {
   FormPage,
   FormPageSkeleton,
 } from './form-page';
+import { EodNotice } from './EodNotice';
+import { TaskField } from './TaskField';
 import { addWorkEntrySchema, type AddWorkEntryForm } from './work-entry-schema';
 
 type FormData = AddWorkEntryForm;
@@ -66,7 +69,8 @@ function AddWorkEntryForm({
     mutationFn: createWorkEntry,
     invalidate: [QK.workEntriesAll],
     successMessage: 'Work entry saved.',
-    errorMessage: 'Failed to save work entry. Please try again.',
+    errorMessage: err =>
+      getApiError(err, 'Failed to save work entry. Please try again.'),
     toastError: true,
   });
   const submitError = save.error;
@@ -86,6 +90,7 @@ function AddWorkEntryForm({
     },
   });
 
+  const assignmentId = useWatch({ control, name: 'assignmentId' });
   const timeSpent = useWatch({ control, name: 'timeSpent' });
 
   useEffect(() => {
@@ -93,6 +98,11 @@ function AddWorkEntryForm({
       setValue('assignmentId', assignments[0]._id);
     }
   }, [assignments, setValue]);
+
+  // Each role has its own tasks, so another role starts the task over.
+  useEffect(() => {
+    setValue('taskDescription', '');
+  }, [assignmentId, setValue]);
 
   async function onSubmit(data: FormData) {
     if (await save.run(data)) void navigate('/va/work/history');
@@ -125,6 +135,7 @@ function AddWorkEntryForm({
 
   return (
     <FormPage title={title} description={description}>
+      <EodNotice />
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
@@ -149,18 +160,11 @@ function AddWorkEntryForm({
                   control={control}
                   name="taskCategory"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {WORK_ENTRY_CATEGORIES.map(cat => (
-                          <SelectItem key={cat} value={cat}>
-                            {cat}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <CategorySelect
+                      assignmentId={assignmentId}
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
                   )}
                 />
               </Field>
@@ -224,18 +228,19 @@ function AddWorkEntryForm({
 
           {/* ── Task ── */}
           <Section icon={<FileText size={14} />} title="Task">
-            <Field
-              label="Description"
-              error={errors.taskDescription?.message}
-              hint="Be specific — what did you do?"
-            >
-              <Textarea
-                placeholder="e.g. Updated 12 patient records in Epic, responded to 8 emails…"
-                className="resize-none"
-                rows={3}
-                {...register('taskDescription')}
-              />
-            </Field>
+            <Controller
+              control={control}
+              name="taskDescription"
+              render={({ field }) => (
+                <TaskField
+                  key={assignmentId}
+                  assignmentId={assignmentId}
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.taskDescription?.message}
+                />
+              )}
+            />
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Status" error={errors.status?.message}>
@@ -261,6 +266,15 @@ function AddWorkEntryForm({
                       </SelectContent>
                     </Select>
                   )}
+                />
+              </Field>
+              <Field label="Quantity" error={errors.quantity?.message}>
+                <Input
+                  type="number"
+                  min={1}
+                  step={1}
+                  placeholder="How many you did"
+                  {...register('quantity', { valueAsNumber: true })}
                 />
               </Field>
             </div>

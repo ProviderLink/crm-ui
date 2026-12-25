@@ -93,8 +93,10 @@ export function CreateAssignmentForm({
   });
 
   const selectedClientId = useWatch({ control, name: 'clientId' });
-  const { data: clientVas = [], isLoading: vasLoading } =
+  const { data: hiredVas = [], isLoading: vasLoading } =
     useHiredVasForClientQuery(selectedClientId || undefined);
+  // Someone who has left cannot be assigned again.
+  const clientVas = hiredVas.filter(v => v.isCurrent !== false);
 
   // Open (active / on hold) assignments: a VA may work for several clients,
   // but only once per client, so the same pair is blocked here and on the
@@ -167,8 +169,8 @@ export function CreateAssignmentForm({
             </p>
             <p className="mt-1 text-xs text-muted-foreground/60">
               A client appears here once an admin has provisioned its CRM access
-              in the ATS (Clients → open the client → CRM access). That needs an
-              active client with a hired VA.
+              in the ATS (Clients → open the client → CRM access). VAs hired in
+              the ATS are assigned automatically.
             </p>
           </div>
         </div>

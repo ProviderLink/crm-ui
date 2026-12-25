@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 
 import { WorkStatusPill } from '@/components/shared/badges';
+import { quantityColumn } from '@/features/work-entries/quantity-column';
 import { formatMinutes } from '@/lib/time';
 import type { IWorkEntry, WorkEntryStatus } from '@/types/work-entry';
 
@@ -64,6 +65,7 @@ export function buildWorkColumns(
         </div>
       ),
     },
+    quantityColumn,
     {
       accessorKey: 'timeSpent',
       header: 'Time',

@@ -56,6 +56,8 @@ export interface HiredVa {
   id: string;
   firstName: string;
   lastName: string;
+  /** False once the VA has left. Missing from older servers; treat as true. */
+  isCurrent?: boolean;
   /** Missing from older servers; treat as unknown. */
   hire?: VaHireSummary | null;
 }

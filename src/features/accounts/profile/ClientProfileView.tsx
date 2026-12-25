@@ -9,7 +9,9 @@ import {
   MonitorIcon,
   PhoneIcon,
 } from 'lucide-react';
+import { useId, useState } from 'react';
 
+import type { HiredVa } from '@/services/client-accounts.service';
 import type { HealthStatus, IClientAccount } from '@/types/client-account';
 
 import { fmtDate } from '../date-utils';
@@ -34,15 +36,18 @@ const CONTACT_LINK =
 /** A client's CRM profile, read-only. */
 export function ClientProfileView({
   account,
-  vaCount,
+  hiredVas,
   activeAssignments,
   totalAssignments,
 }: {
   account: IClientAccount;
-  vaCount: number;
+  /** VAs working for this client now, from their ATS hires. */
+  hiredVas: HiredVa[];
   activeAssignments: number;
   totalAssignments: number;
 }) {
+  const [showVas, setShowVas] = useState(false);
+  const vaListId = useId();
   const health = HEALTH[account.healthStatus] ?? HEALTH.green;
   const hasDetails =
     account.emrSystem ||
@@ -54,11 +59,40 @@ export function ClientProfileView({
     <div className="space-y-3">
       <ProfileStats
         items={[
-          { label: 'VAs Hired', value: vaCount },
+          {
+            label: 'VAs Hired',
+            value: hiredVas.length,
+            toggle:
+              hiredVas.length > 0
+                ? {
+                    open: showVas,
+                    onToggle: () => setShowVas(o => !o),
+                    controls: vaListId,
+                  }
+                : undefined,
+          },
           { label: 'Active Assignments', value: activeAssignments },
           { label: 'Total Assignments', value: totalAssignments },
         ]}
       />
+
+      {showVas && hiredVas.length > 0 && (
+        <ul
+          id={vaListId}
+          className="divide-y divide-white/[0.08] rounded-lg border border-white/[0.1] bg-white/[0.03]"
+        >
+          {hiredVas.map(va => (
+            <li key={va.id} className="px-3 py-2.5">
+              <p className="text-sm font-medium text-foreground">
+                {va.firstName} {va.lastName}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {va.hire?.jobTitle ?? 'Role not recorded'}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Health + Satisfaction */}
       <div className="flex items-center justify-between border-t border-border pt-4">

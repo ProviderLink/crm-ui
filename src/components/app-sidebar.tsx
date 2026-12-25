@@ -1,6 +1,7 @@
 import {
   BarChart3Icon,
   BellIcon,
+  CalendarOffIcon,
   ClipboardCheckIcon,
   ClipboardListIcon,
   ClockIcon,
@@ -9,6 +10,7 @@ import {
   LayoutDashboardIcon,
   LinkIcon,
   ListChecksIcon,
+  TagsIcon,
   UsersIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -67,7 +69,13 @@ const roleConfigs: Record<UserRole, RoleConfig> = {
         url: '/admin/work-entries',
         icon: ListChecksIcon,
       },
+      {
+        title: 'Work Categories',
+        url: '/admin/categories',
+        icon: TagsIcon,
+      },
       { title: 'EOD Reports', url: '/admin/eod-reports', icon: FileTextIcon },
+      { title: 'Days Off', url: '/admin/days-off', icon: CalendarOffIcon },
       { title: 'Accounts', url: '/admin/accounts', icon: UsersIcon },
       { title: 'Reminders', url: '/admin/reminders', icon: BellIcon },
       { title: 'Scorecards', url: '/admin/scorecards', icon: BarChart3Icon },

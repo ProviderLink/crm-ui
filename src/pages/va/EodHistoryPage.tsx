@@ -1,6 +1,6 @@
 import { PlusIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { Page, PageHeader, PageSection } from '@/components/shared/PageLayout';
 import { EodDetailSheet } from '@/features/eod/EodDetailSheet';
@@ -26,6 +26,7 @@ export default function EodHistoryPage() {
   // Defaults come from the company business day, not the device clock, so a
   // VA east of the company never loses a day of records. The server is asked
   // for just that window.
+  const navigate = useNavigate();
   const { today } = useCompanyDay();
   const range = useDateRange(today);
   const { dateFrom, setDateFrom, dateTo, setDateTo } = range;
@@ -77,9 +78,11 @@ export default function EodHistoryPage() {
       buildEodHistoryColumns({
         clientMap,
         assignmentMap,
+        today,
+        onEdit: eod => void navigate(`/va/eod/${eod._id}/edit`),
         onDelete: setDeleteTarget,
       }),
-    [clientMap, assignmentMap]
+    [clientMap, assignmentMap, today, navigate]
   );
 
   const [search, setSearch] = useState('');

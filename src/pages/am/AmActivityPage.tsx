@@ -103,6 +103,7 @@ export default function AmActivityPage() {
           status={a.status}
           onStatus={a.setStatus}
           category={a.category}
+          categories={a.categories}
           onCategory={a.setCategory}
           blockersOnly={a.blockersOnly}
           onBlockersOnly={a.setBlockersOnly}

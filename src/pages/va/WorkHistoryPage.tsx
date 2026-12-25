@@ -15,6 +15,7 @@ import {
 import { useDateRange } from '@/hooks/use-date-range';
 import type { IWorkEntry } from '@/types/work-entry';
 
+import { categoryOptions } from '@/features/work-entries/category-options';
 import { WorkEntryFilters } from '@/features/work-entries/WorkEntryFilters';
 import { buildWorkHistoryColumns } from './work-history/columns';
 import { EditWorkEntryDrawer } from './work-history/EditWorkEntryDrawer';
@@ -152,6 +153,7 @@ export default function WorkHistoryPage() {
           status={status}
           onStatusChange={setStatus}
           category={category}
+          categories={categoryOptions(entries, category)}
           onCategoryChange={setCategory}
           dateFrom={dateFrom}
           onDateFromChange={setDateFrom}

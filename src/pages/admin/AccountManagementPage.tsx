@@ -39,30 +39,28 @@ export default function AccountManagementPage() {
   const [detailUser, setDetailUser] = useState<UserRow | null>(null);
   const [tab, setTab] = useState<TabKey>('clients');
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [status, setStatus] = useState<'all' | 'active' | 'inactive'>('active');
 
   const { clientRows, vaRows, amRows, adminRows, isLoading, isError, error } =
     useAccountRows();
 
   const query = search.trim().toLowerCase();
+  const inStatus = (rows: UserRow[]) =>
+    rows.filter(r => status === 'all' || r.isActive === (status === 'active'));
   const filter = (rows: UserRow[]) =>
-    rows.filter(
-      r =>
-        (status === 'all' || r.isActive === (status === 'active')) &&
-        (!query || rowText(r).includes(query))
-    );
+    inStatus(rows).filter(r => !query || rowText(r).includes(query));
   const clients = filter(clientRows);
   const vas = filter(vaRows);
   const ams = filter(amRows);
   const admins = filter(adminRows);
   const shown = { clients, vas, ams, admins }[tab].length;
-  const filtered = search !== '' || status !== 'all';
+  const filtered = search !== '' || status !== 'active';
 
   const tabs: { key: TabKey; label: string; count: number }[] = [
-    { key: 'clients', label: 'Clients', count: clientRows.length },
-    { key: 'vas', label: 'Virtual Assistants', count: vaRows.length },
-    { key: 'ams', label: 'Account Managers', count: amRows.length },
-    { key: 'admins', label: 'Admins', count: adminRows.length },
+    { key: 'clients', label: 'Clients', count: inStatus(clientRows).length },
+    { key: 'vas', label: 'Virtual Assistants', count: inStatus(vaRows).length },
+    { key: 'ams', label: 'Account Managers', count: inStatus(amRows).length },
+    { key: 'admins', label: 'Admins', count: inStatus(adminRows).length },
   ];
 
   return (
@@ -114,16 +112,16 @@ export default function AccountManagementPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
                 <SelectItem value="inactive">Inactive</SelectItem>
+                <SelectItem value="all">All statuses</SelectItem>
               </SelectContent>
             </Select>
             {filtered && (
               <ClearFiltersButton
                 onClick={() => {
                   setSearch('');
-                  setStatus('all');
+                  setStatus('active');
                 }}
               />
             )}

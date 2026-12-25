@@ -62,6 +62,8 @@ export interface IEodSubmission {
   notes?: string;
   communicatedWithClient?: CommunicatedWithClient | null;
   clientNote?: string | null;
+  /** When it was emailed to the client; absent if it was not. */
+  clientEmailedAt?: string | null;
   createdAt: string;
 }
 
@@ -87,8 +89,15 @@ export interface CreateEodPayload {
   clientNote?: string | null;
 }
 
+/** An edit keeps the report's role and day; the server refuses it after today. */
+export type UpdateEodPayload = Partial<
+  Omit<CreateEodPayload, 'assignmentId' | 'date' | 'hoursWorked'>
+>;
+
 /** Which company business day the EOD form should file against. */
 export interface EodContext {
   dateKey: string;
   timezone: string;
+  /** Hour of the company day a missing EOD is reminded about, 0 to 23. */
+  reminderHour?: number;
 }

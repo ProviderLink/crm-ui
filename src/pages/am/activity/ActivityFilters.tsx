@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import type { ExportFormat } from '@/services/reports.service';
 import type { IAssignment } from '@/types/assignment';
-import { WORK_ENTRY_CATEGORIES, WORK_ENTRY_STATUSES } from '@/types/work-entry';
+import { WORK_ENTRY_STATUSES } from '@/types/work-entry';
 
 import { statusLabel } from '@/features/work-entries/format';
 
@@ -31,6 +31,7 @@ type Props = {
   status: string;
   onStatus: (v: string) => void;
   category: string;
+  categories: string[];
   onCategory: (v: string) => void;
   blockersOnly: boolean;
   onBlockersOnly: (v: boolean) => void;
@@ -102,7 +103,7 @@ export function ActivityFilters(p: Props) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All categories</SelectItem>
-              {WORK_ENTRY_CATEGORIES.map(c => (
+              {p.categories.map(c => (
                 <SelectItem key={c} value={c}>
                   {c}
                 </SelectItem>

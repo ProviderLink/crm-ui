@@ -28,6 +28,7 @@ const VaDashboardPage = lazy(() => import('@/pages/va/VaDashboardPage'));
 const AddWorkEntryPage = lazy(() => import('@/pages/va/AddWorkEntryPage'));
 const WorkHistoryPage = lazy(() => import('@/pages/va/WorkHistoryPage'));
 const EodSubmitPage = lazy(() => import('@/pages/va/EodSubmitPage'));
+const EodEditPage = lazy(() => import('@/pages/va/EodEditPage'));
 const EodHistoryPage = lazy(() => import('@/pages/va/EodHistoryPage'));
 
 // Admin portal
@@ -45,6 +46,10 @@ const SurveyRemindersPage = lazy(
 );
 const ScorecardsPage = lazy(() => import('@/pages/admin/ScorecardsPage'));
 const WorkEntriesPage = lazy(() => import('@/pages/admin/WorkEntriesPage'));
+const DaysOffPage = lazy(() => import('@/pages/admin/DaysOffPage'));
+const WorkCategoriesPage = lazy(
+  () => import('@/pages/admin/WorkCategoriesPage')
+);
 const EodReportsPage = lazy(() => import('@/pages/admin/EodReportsPage'));
 const PerformanceReviewsPage = lazy(
   () => import('@/pages/admin/PerformanceReviewsPage')
@@ -116,6 +121,7 @@ const router = createBrowserRouter([
                   { path: 'work/new', element: <AddWorkEntryPage /> },
                   { path: 'work/history', element: <WorkHistoryPage /> },
                   { path: 'eod/new', element: <EodSubmitPage /> },
+                  { path: 'eod/:id/edit', element: <EodEditPage /> },
                   { path: 'eod/history', element: <EodHistoryPage /> },
                 ],
               },
@@ -139,6 +145,8 @@ const router = createBrowserRouter([
                   { path: 'reminders', element: <SurveyRemindersPage /> },
                   { path: 'scorecards', element: <ScorecardsPage /> },
                   { path: 'work-entries', element: <WorkEntriesPage /> },
+                  { path: 'categories', element: <WorkCategoriesPage /> },
+                  { path: 'days-off', element: <DaysOffPage /> },
                   { path: 'eod-reports', element: <EodReportsPage /> },
                   {
                     path: 'performance-reviews',

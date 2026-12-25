@@ -87,8 +87,8 @@ export function useWorkActivity() {
       allEntries.filter(e => {
         if (assignmentFilter !== 'all' && e.assignmentId !== assignmentFilter)
           return false;
-        if (dateFrom && e.entryDate < dateFrom) return false;
-        if (dateTo && e.entryDate > dateTo) return false;
+        if (dateFrom && e.entryDate.slice(0, 10) < dateFrom) return false;
+        if (dateTo && e.entryDate.slice(0, 10) > dateTo) return false;
         return matches(
           e.assignmentId,
           e.candidateId,

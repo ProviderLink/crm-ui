@@ -90,9 +90,12 @@ function AssignmentDetail({
     return <AssignmentDetailFallback loading={loadingAssignment} />;
 
   const va = atsVAs.find(v => v.id === assignment.candidateId);
-  const vaName = va ? `${va.firstName} ${va.lastName}` : 'VA';
+  // The server's names also cover a VA who left or a client who is inactive.
+  const vaName =
+    assignment.candidateName || (va ? `${va.firstName} ${va.lastName}` : 'VA');
   const clientName =
-    crmClients.find(c => c.clientId === assignment.clientId)?.companyName ??
+    assignment.companyName ||
+    crmClients.find(c => c.clientId === assignment.clientId)?.companyName ||
     'Client';
   const manager = accountManagers.find(
     u => u.id === assignment.accountManagerId

@@ -13,12 +13,22 @@ import { useApiMutation } from '@/hooks/use-api-mutation';
 import { useMyAssignments } from '@/hooks/useMyAssignments';
 import { getApiError } from '@/lib/api-error';
 import { calcHours } from '@/lib/time';
-import { createEodSubmission } from '@/services/eod-submissions.service';
+import {
+  createEodSubmission,
+  updateEodSubmission,
+} from '@/services/eod-submissions.service';
+import type { IEodSubmission } from '@/types/eod-submission';
 
 import { canReplaceRows, rowsFromWorkEntries, sameRows } from './prefill';
-import { DEFAULT_WORK_ENTRY, schema, type FormData } from './schema';
+import {
+  DEFAULT_WORK_ENTRY,
+  formFromEod,
+  schema,
+  type FormData,
+} from './schema';
 
-export function useEodSubmitForm() {
+/** The report form: a new one for today, or `editing` one already submitted. */
+export function useEodSubmitForm(editing?: IEodSubmission) {
   const navigate = useNavigate();
   /**
    * VAs work from every timezone but report against the **company's** business
@@ -40,12 +50,22 @@ export function useEodSubmitForm() {
   const { data: eods = [], isLoading: checkingEod } = useEodSubmissionsQuery({
     date: today,
   });
-  const submittedKeys = new Set(eods.map(e => `${e.assignmentId}::${e.date}`));
   const submit = useApiMutation({
-    mutationFn: createEodSubmission,
-    invalidate: [QK.eodSubmissionsAll, QK.eodContext],
+    mutationFn: ({ assignmentId, ...report }: FormData) =>
+      editing
+        ? updateEodSubmission({ id: editing._id, ...report })
+        : createEodSubmission({ assignmentId, ...report }),
+    invalidate: [
+      QK.eodSubmissionsAll,
+      QK.eodContext,
+      ...(editing ? [QK.eodSubmission(editing._id)] : []),
+    ],
+    successMessage: editing ? 'EOD report updated' : undefined,
     errorMessage: err =>
-      getApiError(err, 'Failed to submit EOD. Please try again.'),
+      getApiError(
+        err,
+        `Failed to ${editing ? 'save' : 'submit'} EOD. Please try again.`
+      ),
   });
 
   const {
@@ -57,12 +77,14 @@ export function useEodSubmitForm() {
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      communicatedWithClient: undefined,
-      shiftStart: '',
-      shiftEnd: '',
-      workEntries: [DEFAULT_WORK_ENTRY],
-    },
+    defaultValues: editing
+      ? formFromEod(editing)
+      : {
+          communicatedWithClient: undefined,
+          shiftStart: '',
+          shiftEnd: '',
+          workEntries: [DEFAULT_WORK_ENTRY],
+        },
   });
 
   const {
@@ -78,21 +100,24 @@ export function useEodSubmitForm() {
   const shiftEnd = useWatch({ control, name: 'shiftEnd' }) ?? '';
   // Preview only — the server recomputes this from the shift times.
   const hoursWorked = calcHours(shiftStart, shiftEnd);
-  const alreadySubmitted = selectedAssignmentId
-    ? submittedKeys.has(`${selectedAssignmentId}::${today}`)
-    : false;
+  const submittedEod = editing
+    ? undefined
+    : eods.find(
+        e => e.assignmentId === selectedAssignmentId && e.date === today
+      );
 
   useEffect(() => {
-    if (assignments.length === 1 && assignments[0]) {
+    if (!editing && assignments.length === 1 && assignments[0]) {
       setValue('assignmentId', assignments[0]._id);
     }
-  }, [assignments, setValue]);
+  }, [editing, assignments, setValue]);
 
   // Today's work log becomes the report's starting rows. Nothing is saved until
-  // the VA submits, and rows they have changed are never overwritten.
+  // the VA submits, and rows they have changed are never overwritten. A report
+  // being edited keeps its own rows.
   const { data: loggedEntries } = useWorkEntriesQuery(
     { assignmentId: selectedAssignmentId, dateFrom: today, dateTo: today },
-    { enabled: !!selectedAssignmentId }
+    { enabled: !editing && !!selectedAssignmentId }
   );
   const loggedRows = useMemo(
     () =>
@@ -105,7 +130,8 @@ export function useEodSubmitForm() {
         : [],
     [loggedEntries, selectedAssignmentId, today]
   );
-  const logLoaded = !!selectedAssignmentId && loggedEntries !== undefined;
+  const logLoaded =
+    !editing && !!selectedAssignmentId && loggedEntries !== undefined;
   const lastFilled = useRef<FormData['workEntries']>([]);
 
   useEffect(() => {
@@ -119,7 +145,7 @@ export function useEodSubmitForm() {
 
   const watchedRows = useWatch({ control, name: 'workEntries' });
   const prefilledCount =
-    loggedRows.length > 0 && sameRows(watchedRows ?? [], loggedRows)
+    !editing && loggedRows.length > 0 && sameRows(watchedRows ?? [], loggedRows)
       ? loggedRows.length
       : 0;
 
@@ -147,7 +173,7 @@ export function useEodSubmitForm() {
     appendWork,
     removeWork,
     hoursWorked,
-    alreadySubmitted,
+    submittedEod,
     prefilledCount,
   };
 }

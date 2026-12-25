@@ -9,6 +9,7 @@ import {
 import { useAppSelector } from '@/hooks/store';
 import { useDateRange } from '@/hooks/use-date-range';
 
+import { categoryOptions } from '@/features/work-entries/category-options';
 import { hasBlocker } from '@/lib/blockers';
 
 /**
@@ -156,6 +157,7 @@ export function useAmActivity() {
     setStatus,
     category,
     setCategory,
+    categories: categoryOptions(allEntries, category),
     blockersOnly,
     setBlockersOnly,
     dateFrom,

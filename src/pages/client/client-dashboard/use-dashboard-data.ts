@@ -1,5 +1,6 @@
 import {
   useCompanyDay,
+  useDaysOff,
   useEodSubmissionsQuery,
   useHiredVasForClientQuery,
   useMyAllAssignmentsQuery,
@@ -32,6 +33,7 @@ export function useDashboardData() {
   const eodsQuery = useEodSubmissionsQuery({
     dateFrom: addDaysToDateKey(today, -90),
   });
+  const daysOffQuery = useDaysOff(addDaysToDateKey(today, -6), today);
   const { data: workAll = [], isLoading: loadingWork } = workQuery;
   const { data: eods = [], isLoading: loadingEods } = eodsQuery;
 
@@ -52,7 +54,12 @@ export function useDashboardData() {
 
   // Share of the reports due on working days in the last 7 days that were
   // filed (a VA is not owed a report before the assignment starts).
-  const eodCompliance = eodComplianceRate(activeAssignments, eods, today);
+  const eodCompliance = eodComplianceRate(
+    activeAssignments,
+    eods,
+    today,
+    daysOffQuery.daysOff
+  );
 
   // Per-VA helpers
   function vaWeekHours(candidateId: string) {
@@ -83,8 +90,12 @@ export function useDashboardData() {
     user,
     loadingAssignments,
     loadingWork,
-    loadingEods,
-    error: assignmentsQuery.error ?? workQuery.error ?? eodsQuery.error,
+    loadingEods: loadingEods || daysOffQuery.isLoading,
+    error:
+      assignmentsQuery.error ??
+      workQuery.error ??
+      eodsQuery.error ??
+      daysOffQuery.error,
     activeAssignments,
     onHoldAssignments,
     endedAssignments,

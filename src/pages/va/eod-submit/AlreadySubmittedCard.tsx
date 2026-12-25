@@ -1,12 +1,14 @@
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, PencilIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 
 export function AlreadySubmittedCard({
   dateLabel,
+  onEdit,
   onViewHistory,
 }: {
   dateLabel: string;
+  onEdit: () => void;
   onViewHistory: () => void;
 }) {
   return (
@@ -19,12 +21,19 @@ export function AlreadySubmittedCard({
           EOD already submitted for {dateLabel}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          You're all done for the day. Great work!
+          You're all done. If something needs fixing, you can edit it until the
+          end of today, company time.
         </p>
       </div>
-      <Button variant="outline" size="sm" onClick={onViewHistory}>
-        View EOD History
-      </Button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button variant="outline" size="sm" onClick={onViewHistory}>
+          View EOD History
+        </Button>
+        <Button size="sm" onClick={onEdit}>
+          <PencilIcon className="size-4" />
+          Edit report
+        </Button>
+      </div>
     </div>
   );
 }

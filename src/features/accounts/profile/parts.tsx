@@ -1,4 +1,4 @@
-import { Edit3Icon, StarIcon } from 'lucide-react';
+import { ChevronDownIcon, Edit3Icon, StarIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -67,29 +67,59 @@ export function ProfileHeader({
   );
 }
 
+interface ProfileStat {
+  label: string;
+  value: ReactNode;
+  /** Makes the number a button that shows or hides more about it. */
+  toggle?: { open: boolean; onToggle: () => void; controls: string };
+}
+
+const STAT_CARD =
+  'flex flex-col gap-1 rounded-lg border border-white/[0.1] bg-white/[0.03] p-3';
+
 /** Three big numbers with captions. */
-export function ProfileStats({
-  items,
-}: {
-  items: { label: string; value: ReactNode }[];
-}) {
+export function ProfileStats({ items }: { items: ProfileStat[] }) {
   return (
     <div className="grid grid-cols-3 gap-2">
-      {items.map(({ label, value }) => (
-        <div
-          key={label}
-          className="flex flex-col gap-1 rounded-lg border border-white/[0.1] bg-white/[0.03] p-3"
-        >
+      {items.map(({ label, value, toggle }) => {
+        const content = (
           <div>
             <p className="text-2xl leading-none font-semibold tabular-nums">
               {value}
             </p>
-            <p className="mt-1 text-[11px] leading-tight text-muted-foreground">
+            <p className="mt-1 flex items-center gap-1 text-[11px] leading-tight text-muted-foreground">
               {label}
+              {toggle && (
+                <ChevronDownIcon
+                  className={cn(
+                    'size-3 transition-transform',
+                    toggle.open && 'rotate-180'
+                  )}
+                />
+              )}
             </p>
           </div>
-        </div>
-      ))}
+        );
+        return toggle ? (
+          <button
+            key={label}
+            type="button"
+            onClick={toggle.onToggle}
+            aria-expanded={toggle.open}
+            aria-controls={toggle.controls}
+            className={cn(
+              STAT_CARD,
+              'text-left transition-colors hover:border-white/[0.2] hover:bg-white/[0.06]'
+            )}
+          >
+            {content}
+          </button>
+        ) : (
+          <div key={label} className={STAT_CARD}>
+            {content}
+          </div>
+        );
+      })}
     </div>
   );
 }

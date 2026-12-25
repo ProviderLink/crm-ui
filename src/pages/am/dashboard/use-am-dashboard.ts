@@ -4,6 +4,7 @@ import {
   useAllAssignmentsQuery,
   useDashboardStatsQuery,
   useCompanyDay,
+  useDaysOff,
   useEodSubmissionsQuery,
   useWorkEntriesQuery,
 } from '@/hooks/queries';
@@ -40,6 +41,11 @@ export function useAmDashboard() {
   const eodsQuery = useEodSubmissionsQuery({
     dateFrom: addDaysToDateKey(today, -30),
   });
+  const {
+    daysOff,
+    isLoading: loadingDaysOff,
+    error: daysOffError,
+  } = useDaysOff(today);
   const workQuery = useWorkEntriesQuery({ dateFrom: weekStart });
   const { data: stats, isLoading: loadingStats } = statsQuery;
   const { data: assignments = [], isLoading: loadingAssignments } =
@@ -63,7 +69,7 @@ export function useAmDashboard() {
           clientName: a.companyName || '',
           service: a.serviceType ?? 'VA Service',
           onHold: a.status === 'on_hold',
-          reportDue: isReportDue(a, today),
+          reportDue: isReportDue(a, today, daysOff),
           submittedToday: own.some(e => e.date === today),
           weekHours: weekMinutes / 60,
           lastReport,
@@ -77,7 +83,7 @@ export function useAmDashboard() {
           Number(!b.reportDue || b.submittedToday) ||
         a.vaName.localeCompare(b.vaName)
     );
-  }, [assignments, eods, work, today, weekStart]);
+  }, [assignments, eods, work, today, daysOff, weekStart]);
 
   const blockers = useMemo(() => {
     const from = addDaysToDateKey(today, -BLOCKER_DAYS);
@@ -92,12 +98,14 @@ export function useAmDashboard() {
     team,
     blockers,
     loadingStats,
-    loadingTeam: loadingAssignments || loadingEods || loadingWork,
+    loadingTeam:
+      loadingAssignments || loadingEods || loadingWork || loadingDaysOff,
     loadingEods,
     error:
       statsQuery.error ??
       assignmentsQuery.error ??
       eodsQuery.error ??
-      workQuery.error,
+      workQuery.error ??
+      daysOffError,
   };
 }

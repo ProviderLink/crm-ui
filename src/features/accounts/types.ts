@@ -13,6 +13,7 @@ export type UserRow = {
   healthStatus?: string | null;
   satisfactionScore?: number | null;
   // va fields
+  phone?: string | null;
   vaWorkload?: string | null;
   vaActiveClients?: number | null;
   vaTotalAssignments?: number | null;

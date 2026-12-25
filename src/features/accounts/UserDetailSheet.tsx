@@ -1,4 +1,4 @@
-import { MailIcon } from 'lucide-react';
+import { MailIcon, PhoneIcon } from 'lucide-react';
 
 import { DetailDrawer, DrawerHeader } from '@/components/shared/DetailDrawer';
 import {
@@ -52,6 +52,12 @@ export function UserDetailSheet({
               <MailIcon className="size-3.5 shrink-0" />
               {user.email}
             </a>
+          )}
+          {isVa && user.phone && (
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <PhoneIcon className="size-3.5 shrink-0" />
+              {user.phone}
+            </p>
           )}
         </div>
       </DrawerHeader>

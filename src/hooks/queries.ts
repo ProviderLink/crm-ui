@@ -8,6 +8,7 @@ import { getDashboardStats } from '@/services/admin.service';
 import {
   getAllAssignments,
   getAssignment,
+  getAssignmentTasks,
   getMyAllAssignments,
   getMyAssignments,
 } from '@/services/assignments.service';
@@ -36,9 +37,18 @@ import {
   getVaProfile,
   getVaProfiles,
 } from '@/services/va-profiles.service';
+import {
+  getDaysOff,
+  getDaysOffByAssignment,
+} from '@/services/days-off.service';
+import {
+  getAssignmentCategories,
+  getWorkCategories,
+} from '@/services/work-categories.service';
 import { getWorkEntries } from '@/services/work-entries.service';
 import type { IAssignment } from '@/types/assignment';
 import type { IPerformanceReview } from '@/types/performance-review';
+import { dayOffKey } from '@/lib/compliance';
 import { todayString } from '@/lib/time';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -72,10 +82,20 @@ export const QK = {
   eodSubmission: (id: string) => ['eod-submission', id] as const,
   // Prefixes, for invalidating every query of a kind at once.
   workEntriesAll: ['work-entries'] as const,
+  daysOffAll: ['days-off'] as const,
+  daysOff: ['days-off', 'list'] as const,
+  daysOffByAssignment: (uid: string | undefined, from: string, to: string) =>
+    ['days-off', 'by-assignment', uid ?? 'anon', from, to] as const,
+  workCategoriesAll: ['work-categories'] as const,
+  workCategories: ['work-categories', 'list'] as const,
+  assignmentCategories: (assignmentId?: string) =>
+    ['work-categories', 'assignment', assignmentId ?? 'none'] as const,
   eodSubmissionsAll: ['eod-submissions'] as const,
   assignmentsAll: ['assignments'] as const,
   assignmentLists: ['assignments', 'all'] as const,
   scorecardsAll: ['scorecards'] as const,
+  assignmentTasks: (id?: string) =>
+    ['assignments', 'tasks', id ?? 'none'] as const,
   assignmentDetail: (id: string) => ['assignments', 'detail', id] as const,
   clientAccount: (clientId?: string) =>
     ['client-account', clientId ?? 'none'] as const,
@@ -141,11 +161,16 @@ export function useEodSubmissionsQuery(filters?: {
   });
 }
 
-export function useEodSubmissionQuery(id?: string) {
+export function useEodSubmissionQuery(
+  id?: string,
+  /** `fresh` reloads on opening, for a form that must not start from a cache. */
+  options?: { fresh?: boolean }
+) {
   return useQuery({
     queryKey: QK.eodSubmission(id ?? 'none'),
     queryFn: () => getEodSubmission(id!),
     enabled: !!id,
+    ...(options?.fresh ? { refetchOnMount: 'always' as const } : {}),
   });
 }
 
@@ -386,6 +411,64 @@ export function useVaAssignmentsQuery(vaId?: string | null) {
 }
 
 /** Clients and VAs the caller may see (all for admins, own for managers). */
+/** Every day off, and who one can be set for (admin only). */
+export function useDaysOffQuery() {
+  return useQuery({ queryKey: QK.daysOff, queryFn: getDaysOff });
+}
+
+const NO_DAYS_OFF: ReadonlySet<string> = new Set();
+const toDayOffKeys = (byAssignment: Record<string, string[]>) =>
+  new Set(
+    Object.entries(byAssignment).flatMap(([id, days]) =>
+      days.map(day => dayOffKey(id, day))
+    )
+  );
+
+/**
+ * Holidays, leave and excused days of the caller's assignments, for
+ * `isReportDue`. Empty until loaded.
+ */
+export function useDaysOff(from: string, to: string = from) {
+  const uid = useUserId();
+  const { data, isLoading, error } = useQuery({
+    queryKey: QK.daysOffByAssignment(uid, from, to),
+    queryFn: () => getDaysOffByAssignment({ from, to }),
+    enabled: !!uid,
+    select: toDayOffKeys,
+  });
+  return { daysOff: data ?? NO_DAYS_OFF, isLoading, error };
+}
+
+/** The categories and the roles they can be limited to (admin only). */
+export function useWorkCategoriesQuery() {
+  return useQuery({
+    queryKey: QK.workCategories,
+    queryFn: getWorkCategories,
+  });
+}
+
+/**
+ * What a VA may log on an assignment. Asked for again each time a form opens,
+ * so a category an admin just added or removed is not missed.
+ */
+export function useAssignmentCategoriesQuery(assignmentId?: string) {
+  return useQuery({
+    queryKey: QK.assignmentCategories(assignmentId),
+    queryFn: () => getAssignmentCategories(assignmentId!),
+    enabled: !!assignmentId,
+    refetchOnMount: 'always',
+  });
+}
+
+/** Tasks from the job post of one of the VA's assignments. */
+export function useAssignmentTasksQuery(assignmentId?: string) {
+  return useQuery({
+    queryKey: QK.assignmentTasks(assignmentId),
+    queryFn: () => getAssignmentTasks(assignmentId!),
+    enabled: !!assignmentId,
+  });
+}
+
 export function useCrmAccountsListQuery() {
   return useQuery({
     queryKey: QK.crmAccountsList,

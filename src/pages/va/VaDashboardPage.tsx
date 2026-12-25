@@ -22,10 +22,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   useCompanyDay,
+  useDaysOff,
   useEodSubmissionsQuery,
   useMyAllAssignmentsQuery,
   useWorkEntriesQuery,
 } from '@/hooks/queries';
+import { isReportDue } from '@/lib/compliance';
 import {
   formatDateKeyLong,
   formatMinutes,
@@ -49,11 +51,14 @@ export default function VaDashboardPage() {
   const { data: todayEods = [], isLoading: loadingEods } = eodsQuery;
   const { data: allAssignments = [], isLoading: loadingAssignments } =
     assignmentsQuery;
+  const { daysOff, isLoading: loadingDaysOff } = useDaysOff(today);
   const loadError =
     workQuery.error ?? eodsQuery.error ?? assignmentsQuery.error;
 
   const todayEntries = workAll.filter(e => e.entryDate.slice(0, 10) === today);
   const eodSubmitted = todayEods.length > 0;
+  // Nothing is owed at the weekend, on a client holiday or on leave.
+  const eodDue = allAssignments.some(a => isReportDue(a, today, daysOff));
   const weekEntries = workAll.filter(
     e => e.entryDate.slice(0, 10) >= weekStart
   );
@@ -110,15 +115,17 @@ export default function VaDashboardPage() {
 
         <DashboardStatCard
           label="EOD status"
-          value={eodSubmitted ? 'Submitted' : 'Pending'}
+          value={eodSubmitted ? 'Submitted' : eodDue ? 'Pending' : 'Not due'}
           icon={ClipboardCheckIcon}
-          valueClassName={eodSubmitted ? '' : 'text-status-warning'}
-          isLoading={loadingEods}
+          valueClassName={!eodSubmitted && eodDue ? 'text-status-warning' : ''}
+          isLoading={loadingEods || loadingAssignments || loadingDaysOff}
           to={eodSubmitted ? '/va/eod/history' : '/va/eod/new'}
         >
           {eodSubmitted
             ? 'Today’s report is in'
-            : 'Submit today’s end-of-day report'}
+            : eodDue
+              ? 'Submit today’s end-of-day report'
+              : 'No report is needed today'}
         </DashboardStatCard>
 
         <DashboardStatCard
@@ -159,6 +166,7 @@ export default function VaDashboardPage() {
                       </p>
                       <p className="truncate text-xs text-muted-foreground">
                         {e.taskCategory}
+                        {e.quantity ? ` · ×${e.quantity}` : ''}
                         {e.entryTime && ` · ${e.entryTime}`}
                       </p>
                     </div>

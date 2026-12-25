@@ -1,4 +1,5 @@
 import { InitialsTile } from '@/components/shared/badges';
+import { hasBlocker } from '@/lib/blockers';
 import { formatDateKeyShort } from '@/lib/time';
 import type { IEodSubmission } from '@/types/eod-submission';
 
@@ -36,7 +37,7 @@ export function RecentEodItem({
           <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
             {tasks}
           </p>
-          {eod.blockers?.trim() && (
+          {hasBlocker(eod) && (
             <p className="mt-0.5 text-xs text-status-warning">
               Blocker reported
             </p>

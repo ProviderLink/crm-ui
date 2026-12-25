@@ -8,6 +8,7 @@ import { DEFAULT_WORK_ENTRY } from './schema';
 const entry = {
   taskCategory: 'Scheduling',
   taskDescription: 'Booked 5 visits',
+  quantity: 5,
   timeSpent: 90,
   status: 'in_progress',
 } as IWorkEntry;
@@ -18,11 +19,16 @@ describe('rowsFromWorkEntries', () => {
       {
         task: 'Scheduling',
         description: 'Booked 5 visits',
-        quantity: 1,
+        quantity: 5,
         status: 'in_progress',
         timeSpent: 90,
       },
     ]);
+  });
+
+  it('counts an older entry without a quantity as one', () => {
+    const older = { ...entry, quantity: null };
+    expect(rowsFromWorkEntries([older])[0]!.quantity).toBe(1);
   });
 });
 

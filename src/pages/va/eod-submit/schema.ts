@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { EodWorkStatus } from '@/types/eod-submission';
+import type { EodWorkStatus, IEodSubmission } from '@/types/eod-submission';
 
 /** Same ceiling as a single logged work entry. */
 const MAX_TASK_MINUTES = 480;
@@ -38,6 +38,23 @@ export const schema = z
   });
 
 export type FormData = z.infer<typeof schema>;
+
+/** A submitted report as form values, to edit it. */
+export function formFromEod(eod: IEodSubmission): Partial<FormData> {
+  return {
+    assignmentId: eod.assignmentId,
+    shiftStart: eod.shiftStart,
+    shiftEnd: eod.shiftEnd,
+    workEntries: eod.workEntries?.length
+      ? eod.workEntries
+      : [{ ...DEFAULT_WORK_ENTRY }],
+    pendingTasks: eod.pendingTasks,
+    blockers: eod.blockers ?? '',
+    communicatedWithClient: eod.communicatedWithClient ?? undefined,
+    clientNote: eod.clientNote ?? '',
+    notes: eod.notes ?? '',
+  };
+}
 
 export const DEFAULT_WORK_ENTRY = {
   task: '',
