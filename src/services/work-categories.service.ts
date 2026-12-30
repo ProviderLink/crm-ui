@@ -33,6 +33,30 @@ export async function saveWorkCategory({
   return data.data;
 }
 
+/** Adds a role type, or renames the one with this id. */
+export async function saveRoleType({
+  id,
+  name,
+}: {
+  id?: string;
+  name: string;
+}): Promise<{ _id: string; name: string }> {
+  const { data } = id
+    ? await api.patch<{ data: { _id: string; name: string } }>(
+        `${PATH}/role-types/${id}`,
+        { name }
+      )
+    : await api.post<{ data: { _id: string; name: string } }>(
+        `${PATH}/role-types`,
+        { name }
+      );
+  return data.data;
+}
+
+export async function deleteRoleType(id: string): Promise<void> {
+  await api.delete(`${PATH}/role-types/${id}`);
+}
+
 export async function deleteWorkCategory(id: string): Promise<void> {
   await api.delete(`${PATH}/${id}`);
 }

@@ -26,6 +26,8 @@ export function SearchInput({
       <Input
         value={value}
         onChange={e => onChange(e.target.value)}
+        // Inside a form, Enter must not save it.
+        onKeyDown={e => e.key === 'Enter' && e.preventDefault()}
         placeholder={placeholder}
         aria-label={label ?? placeholder}
         className="h-8 pl-8 text-sm"

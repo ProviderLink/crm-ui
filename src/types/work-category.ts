@@ -1,18 +1,29 @@
-/** A kind of work VAs can log. No roles means every role sees it. */
+/**
+ * Who sees a category: every VA, the VAs of some role types, or only the
+ * assignments it is added to.
+ */
+export type CategoryScope = 'all' | 'roles' | 'assignments';
+
+/** A kind of work VAs can log. */
 export interface IWorkCategory {
   _id: string;
   name: string;
-  roles: string[];
+  scope: CategoryScope;
+  /** For the scope `roles`. */
+  roleTypeIds: string[];
 }
-
-/** The names of the clients that have each role. */
-export type RoleClients = Record<string, string[]>;
 
 export type WorkCategoryPayload = Omit<IWorkCategory, '_id'>;
 
+/** A type of VA, such as "Virtual Medical Biller". Each assignment has one. */
+export interface IRoleType {
+  _id: string;
+  name: string;
+  /** Open assignments with this role type. */
+  assignments: number;
+}
+
 export interface WorkCategoryList {
   categories: IWorkCategory[];
-  /** Every job role a category can be limited to. */
-  roles: string[];
-  roleClients: RoleClients;
+  roleTypes: IRoleType[];
 }

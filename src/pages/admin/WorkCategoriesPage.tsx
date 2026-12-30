@@ -12,11 +12,13 @@ import { deleteWorkCategory } from '@/services/work-categories.service';
 import type { IWorkCategory } from '@/types/work-category';
 
 import { buildWorkCategoryColumns } from './work-categories/columns';
+import { RoleTypesDialog } from './work-categories/RoleTypesDialog';
 import { WorkCategoryDialog } from './work-categories/WorkCategoryDialog';
 
 export default function WorkCategoriesPage() {
   const { data, isLoading, isError, error } = useWorkCategoriesQuery();
   const [editing, setEditing] = useState<IWorkCategory | 'new' | null>(null);
+  const [managingRoles, setManagingRoles] = useState(false);
   const [removing, setRemoving] = useState<IWorkCategory | null>(null);
 
   const remove = useApiMutation({
@@ -31,11 +33,11 @@ export default function WorkCategoriesPage() {
   const columns = useMemo(
     () =>
       buildWorkCategoryColumns({
-        roleClients: data?.roleClients ?? {},
+        roleTypes: data?.roleTypes ?? [],
         onEdit: setEditing,
         onRemove: setRemoving,
       }),
-    [data?.roleClients]
+    [data?.roleTypes]
   );
 
   return (
@@ -45,9 +47,14 @@ export default function WorkCategoriesPage() {
           {editing && (
             <WorkCategoryDialog
               category={editing === 'new' ? undefined : editing}
-              roles={data?.roles ?? []}
-              roleClients={data?.roleClients ?? {}}
+              roleTypes={data?.roleTypes ?? []}
               onClose={() => setEditing(null)}
+            />
+          )}
+          {managingRoles && (
+            <RoleTypesDialog
+              roleTypes={data?.roleTypes ?? []}
+              onClose={() => setManagingRoles(false)}
             />
           )}
           <ConfirmDialog
@@ -71,16 +78,26 @@ export default function WorkCategoriesPage() {
       <PageSection>
         <PageHeader
           title="Work Categories"
-          description="What VAs can pick in Log Work, by job role"
+          description="What VAs can pick in Log Work, by role type"
           actions={
-            <Button
-              size="sm"
-              disabled={!data}
-              onClick={() => setEditing('new')}
-            >
-              <PlusIcon className="size-4" />
-              Add Category
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!data}
+                onClick={() => setManagingRoles(true)}
+              >
+                Role Types
+              </Button>
+              <Button
+                size="sm"
+                disabled={!data}
+                onClick={() => setEditing('new')}
+              >
+                <PlusIcon className="size-4" />
+                Add Category
+              </Button>
+            </div>
           }
         />
         <DataTable

@@ -9,9 +9,11 @@ import { Button } from '@/components/ui/button';
 import { SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import {
   ASSIGNMENT_KEYS,
+  QK,
   useActiveAccountManagersQuery,
   useAllAssignmentsQuery,
   useProvisionedClientsQuery,
+  useWorkCategoriesQuery,
 } from '@/hooks/queries';
 import { useVaNames } from '@/hooks/use-name-maps';
 import { useApiMutation } from '@/hooks/use-api-mutation';
@@ -60,7 +62,8 @@ export default function AssignmentManagementPage() {
   }
 
   function refreshAssignments() {
-    for (const queryKey of ASSIGNMENT_KEYS)
+    // Role types count their assignments.
+    for (const queryKey of [...ASSIGNMENT_KEYS, QK.workCategoriesAll])
       void queryClient.invalidateQueries({ queryKey });
   }
 
@@ -73,6 +76,13 @@ export default function AssignmentManagementPage() {
     [crmClients]
   );
   const vaMap = useVaNames();
+  const { data: categoryData } = useWorkCategoriesQuery();
+  const roleTypeNames = useMemo(
+    () =>
+      categoryData &&
+      Object.fromEntries(categoryData.roleTypes.map(r => [r._id, r.name])),
+    [categoryData]
+  );
   const amMap = useMemo(
     () =>
       Object.fromEntries(
@@ -81,7 +91,7 @@ export default function AssignmentManagementPage() {
     [accountManagers]
   );
 
-  // Search matches the VA, the client or the service type.
+  // Search matches the VA, the client, the service type or the role type.
   const query = search.trim().toLowerCase();
   const visible = useMemo(
     () =>
@@ -92,14 +102,24 @@ export default function AssignmentManagementPage() {
         if (!query) return true;
         const va = a.candidateName || vaMap[a.candidateId] || '';
         const client = a.companyName || clientMap[a.clientId] || '';
-        return `${va} ${client} ${a.serviceType ?? ''}`
+        const roleType = roleTypeNames?.[a.roleTypeId ?? ''] ?? '';
+        return `${va} ${client} ${a.serviceType ?? ''} ${roleType}`
           .toLowerCase()
           .includes(query);
       }),
-    [assignments, statusFilter, managerFilter, query, vaMap, clientMap]
+    [
+      assignments,
+      statusFilter,
+      managerFilter,
+      query,
+      vaMap,
+      clientMap,
+      roleTypeNames,
+    ]
   );
 
   const columns = buildColumns({
+    roleTypeNames,
     clientMap,
     vaMap,
     amMap,

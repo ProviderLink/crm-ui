@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { SearchInput } from '@/components/shared/FilterControls';
 import { Field } from '@/components/shared/form-layout';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,30 +12,42 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { QK } from '@/hooks/queries';
 import { useApiMutation } from '@/hooks/use-api-mutation';
 import { getApiError } from '@/lib/api-error';
 import { saveWorkCategory } from '@/services/work-categories.service';
-import type { IWorkCategory, RoleClients } from '@/types/work-category';
+import type {
+  CategoryScope,
+  IRoleType,
+  IWorkCategory,
+} from '@/types/work-category';
+
+const SCOPE_LABELS: Record<CategoryScope, string> = {
+  all: 'Every role',
+  roles: 'Chosen role types',
+  assignments: 'Chosen assignments only',
+};
 
 /** Adds a category, or edits the given one. Mount it per opening. */
 export function WorkCategoryDialog({
   category,
-  roles,
-  roleClients,
+  roleTypes,
   onClose,
 }: {
   category?: IWorkCategory;
-  roles: string[];
-  roleClients: RoleClients;
+  roleTypes: IRoleType[];
   onClose: () => void;
 }) {
   const [name, setName] = useState(category?.name ?? '');
-  const [everyRole, setEveryRole] = useState(
-    !category || category.roles.length === 0
-  );
-  const [chosen, setChosen] = useState(new Set(category?.roles));
-  const [search, setSearch] = useState('');
+  const [scope, setScope] = useState<CategoryScope>(category?.scope ?? 'all');
+  const [chosen, setChosen] = useState(new Set(category?.roleTypeIds));
   const [tried, setTried] = useState(false);
 
   const save = useApiMutation({
@@ -49,21 +60,15 @@ export function WorkCategoryDialog({
 
   const nameError = name.trim() ? undefined : 'Name is required';
   const rolesError =
-    everyRole || chosen.size > 0 ? undefined : 'Choose at least one role';
+    scope !== 'roles' || chosen.size > 0
+      ? undefined
+      : 'Choose at least one role type';
 
-  const query = search.trim().toLowerCase();
-  const shown = roles.filter(r =>
-    [r, ...(roleClients[r] ?? [])].some(t => t.toLowerCase().includes(query))
-  );
-  const allShownChosen = shown.length > 0 && shown.every(r => chosen.has(r));
-
-  function toggle(names: string[], on: boolean) {
+  function toggle(id: string, on: boolean) {
     setChosen(before => {
       const next = new Set(before);
-      for (const n of names) {
-        if (on) next.add(n);
-        else next.delete(n);
-      }
+      if (on) next.add(id);
+      else next.delete(id);
       return next;
     });
   }
@@ -75,7 +80,8 @@ export function WorkCategoryDialog({
     const saved = await save.run({
       id: category?._id,
       name: name.trim(),
-      roles: everyRole ? [] : [...chosen],
+      scope,
+      roleTypeIds: scope === 'roles' ? [...chosen] : [],
     });
     if (saved) onClose();
   }
@@ -111,68 +117,50 @@ export function WorkCategoryDialog({
             />
           </Field>
 
-          <label
-            htmlFor="category-every-role"
-            className="flex items-center gap-2 text-sm"
+          <Field
+            label="Show to"
+            hint={
+              scope === 'assignments'
+                ? 'Then add it to a VA in Assignments, under Work categories'
+                : undefined
+            }
           >
-            <Checkbox
-              id="category-every-role"
-              checked={everyRole}
-              onCheckedChange={v => setEveryRole(v === true)}
-            />
-            Show to every role
-          </label>
+            <Select
+              value={scope}
+              onValueChange={v => setScope(v as CategoryScope)}
+            >
+              <SelectTrigger aria-label="Show to">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(SCOPE_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
 
-          {!everyRole && (
+          {scope === 'roles' && (
             <Field
-              label={`Roles (${chosen.size} chosen)`}
+              label={`Role types (${chosen.size} chosen)`}
               error={tried ? rolesError : undefined}
             >
-              <div className="flex items-center gap-2">
-                <SearchInput
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="Search roles or clients…"
-                  label="Search roles or clients"
-                  className="flex-1"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={shown.length === 0}
-                  onClick={() => toggle(shown, !allShownChosen)}
-                >
-                  {allShownChosen ? 'Clear all' : 'Select all'}
-                </Button>
-              </div>
               <div className="max-h-60 overflow-y-auto rounded-md border border-border p-1">
-                {shown.length === 0 ? (
-                  <p className="px-2 py-3 text-sm text-muted-foreground">
-                    No roles found.
-                  </p>
-                ) : (
-                  shown.map(role => (
-                    <label
-                      key={role}
-                      className="flex items-start gap-2 rounded px-2 py-1.5 text-sm hover:bg-white/[0.04]"
-                    >
-                      <Checkbox
-                        className="mt-0.5"
-                        checked={chosen.has(role)}
-                        onCheckedChange={v => toggle([role], v === true)}
-                      />
-                      <span className="min-w-0 break-words">
-                        {role}
-                        {!!roleClients[role]?.length && (
-                          <span className="block text-xs text-muted-foreground">
-                            {roleClients[role].join(', ')}
-                          </span>
-                        )}
-                      </span>
-                    </label>
-                  ))
-                )}
+                {roleTypes.map(role => (
+                  <label
+                    key={role._id}
+                    className="flex items-start gap-2 rounded px-2 py-1.5 text-sm hover:bg-white/[0.04]"
+                  >
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={chosen.has(role._id)}
+                      onCheckedChange={v => toggle(role._id, v === true)}
+                    />
+                    <span className="min-w-0 break-words">{role.name}</span>
+                  </label>
+                ))}
               </div>
             </Field>
           )}

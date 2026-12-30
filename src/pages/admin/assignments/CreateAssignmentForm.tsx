@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useHiredVasForClientQuery } from '@/hooks/queries';
+import { AssignmentCategoriesSection } from '@/features/assignments/AssignmentCategoriesSection';
 import {
   AccountManagerField,
   FormErrorBanner,
@@ -21,6 +22,7 @@ import {
   WeeklyHoursField,
 } from '@/features/assignments/form-fields';
 import { getApiError } from '@/lib/api-error';
+import type { CategoryChanges } from '@/lib/work-categories';
 import { type IAccountManager } from '@/types/user';
 import { createAssignment } from '@/services/assignments.service';
 import type { VaHireSummary } from '@/services/client-accounts.service';
@@ -37,6 +39,7 @@ const createSchema = z
       .string()
       .min(1, 'Service type is required')
       .max(100, 'Max 100 characters'),
+    roleTypeId: z.string().min(1, 'Role type is required'),
     weeklyHours: z
       .number({ message: 'Enter the hours per week' })
       .min(1, 'At least 1 hour')
@@ -137,6 +140,11 @@ export function CreateAssignmentForm({
       setValue('weeklyHours', hire.weeklyHours, opts);
   }
 
+  const roleTypeId = useWatch({ control, name: 'roleTypeId' });
+  const [categoryChanges, setCategoryChanges] = useState<CategoryChanges>({
+    extraCategoryIds: [],
+    hiddenCategoryIds: [],
+  });
   const [serverError, setServerError] = useState('');
 
   async function onSubmit(data: CreateFormData) {
@@ -145,6 +153,7 @@ export function CreateAssignmentForm({
       const { startDate, endDate, ...rest } = data;
       await createAssignment({
         ...rest,
+        ...categoryChanges,
         // The backend takes a plain YYYY-MM-DD date, as the date input gives.
         startDate,
         endDate: endDate || undefined,
@@ -312,6 +321,19 @@ export function CreateAssignmentForm({
           error={errors.weeklyHours?.message}
         />
       </Section>
+
+      <AssignmentCategoriesSection
+        roleTypeId={roleTypeId}
+        onRoleTypeChange={id =>
+          setValue('roleTypeId', id, {
+            shouldDirty: true,
+            shouldValidate: true,
+          })
+        }
+        changes={categoryChanges}
+        onChange={setCategoryChanges}
+        error={errors.roleTypeId?.message}
+      />
 
       {/* ── Timeline ── */}
       <Section icon={<CalendarDays size={14} />} title="Timeline">

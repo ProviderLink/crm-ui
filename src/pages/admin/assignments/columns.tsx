@@ -15,12 +15,15 @@ import { formatDateKeyLong } from '@/lib/time';
 import type { IAssignment } from '@/types/assignment';
 
 export function buildColumns({
+  roleTypeNames,
   clientMap,
   vaMap,
   amMap,
   onEdit,
   onDeactivate,
 }: {
+  /** By id; undefined until loaded. */
+  roleTypeNames: Record<string, string> | undefined;
   clientMap: Record<string, string>;
   vaMap: Record<string, string>;
   amMap: Record<string, string>;
@@ -77,9 +80,39 @@ export function buildColumns({
       ),
     },
     {
+      id: 'roleType',
+      header: 'Role type',
+      accessorFn: a => (a.roleTypeId && roleTypeNames?.[a.roleTypeId]) || '',
+      cell: ({ row, getValue }) => {
+        const name = getValue<string>();
+        if (name)
+          return (
+            <p className="line-clamp-2 w-40 text-sm" title={name}>
+              {name}
+            </p>
+          );
+        const missing = roleTypeNames && row.original.status !== 'ended';
+        return (
+          <span
+            className={
+              missing
+                ? 'text-sm whitespace-nowrap text-status-warning'
+                : 'text-sm text-muted-foreground'
+            }
+          >
+            {missing ? 'Not set' : '—'}
+          </span>
+        );
+      },
+    },
+    {
       accessorKey: 'accountManagerId',
       header: 'Account manager',
-      meta: { thClassName: 'whitespace-nowrap' },
+      // Narrow screens: still in the assignment's details.
+      meta: {
+        thClassName: 'hidden whitespace-nowrap @min-[1000px]/main:table-cell',
+        cellClassName: 'hidden @min-[1000px]/main:table-cell',
+      },
       cell: ({ row, getValue }) => (
         <span className="text-sm whitespace-nowrap">
           {row.original.accountManagerName ||

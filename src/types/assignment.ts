@@ -8,6 +8,11 @@ export interface IAssignment {
   accountManagerEmail?: string;
   status: 'active' | 'on_hold' | 'ended';
   serviceType?: string;
+  roleTypeId?: string | null;
+  /** Work categories added for this assignment only. */
+  extraCategoryIds?: string[];
+  /** Work categories hidden for this assignment only. */
+  hiddenCategoryIds?: string[];
   weeklyHours?: number;
   accountManagerId?: string;
   startDate: string;
@@ -24,6 +29,11 @@ export interface CreateAssignmentPayload {
   endDate?: string;
   status?: 'active' | 'on_hold' | 'ended';
   serviceType: string;
+  roleTypeId?: string | null;
+  /** Work categories added for this assignment only. */
+  extraCategoryIds?: string[];
+  /** Work categories hidden for this assignment only. */
+  hiddenCategoryIds?: string[];
   weeklyHours?: number;
   notes?: string;
 }
@@ -34,5 +44,10 @@ export interface UpdateAssignmentPayload {
   endDate?: string | null;
   status?: 'active' | 'on_hold' | 'ended';
   serviceType?: string;
+  roleTypeId?: string | null;
+  /** Work categories added for this assignment only. */
+  extraCategoryIds?: string[];
+  /** Work categories hidden for this assignment only. */
+  hiddenCategoryIds?: string[];
   notes?: string;
 }

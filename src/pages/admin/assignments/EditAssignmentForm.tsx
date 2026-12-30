@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Briefcase, CalendarDays, XIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { DatePickerField } from '@/components/ui/date-picker-field';
+import { AssignmentCategoriesSection } from '@/features/assignments/AssignmentCategoriesSection';
 import {
   AccountManagerField,
   FormErrorBanner,
@@ -13,6 +14,7 @@ import {
   WeeklyHoursField,
 } from '@/features/assignments/form-fields';
 import { getApiError } from '@/lib/api-error';
+import type { CategoryChanges } from '@/lib/work-categories';
 import { type IAccountManager } from '@/types/user';
 import { updateAssignment } from '@/services/assignments.service';
 import { type IAssignment } from '@/types/assignment';
@@ -33,6 +35,7 @@ const makeEditSchema = (startDate: string) =>
         .string()
         .min(1, 'Required')
         .max(SERVICE_TYPE_MAX, `Max ${SERVICE_TYPE_MAX} characters`),
+      roleTypeId: z.string().nullable(),
       endDate: z.string().optional(),
       notes: z.string().optional(),
     })
@@ -66,6 +69,7 @@ export function EditAssignmentForm({
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<EditFormData>({
     resolver: zodResolver(makeEditSchema(assignment.startDate)),
@@ -74,11 +78,17 @@ export function EditAssignmentForm({
       status: assignment.status,
       serviceType: assignment.serviceType ?? '',
       weeklyHours: assignment.weeklyHours ?? 40,
+      roleTypeId: assignment.roleTypeId ?? null,
       endDate: sanitizeDate(assignment.endDate),
       notes: assignment.notes ?? '',
     },
   });
 
+  const roleTypeId = useWatch({ control, name: 'roleTypeId' });
+  const [categoryChanges, setCategoryChanges] = useState<CategoryChanges>({
+    extraCategoryIds: assignment.extraCategoryIds ?? [],
+    hiddenCategoryIds: assignment.hiddenCategoryIds ?? [],
+  });
   const [serverError, setServerError] = useState('');
 
   async function onSubmit(data: EditFormData) {
@@ -87,6 +97,7 @@ export function EditAssignmentForm({
       const { endDate, ...rest } = data;
       await updateAssignment(assignment._id, {
         ...rest,
+        ...categoryChanges,
         // Plain YYYY-MM-DD; an empty field means the end date was cleared.
         endDate: endDate || null,
       });
@@ -128,6 +139,18 @@ export function EditAssignmentForm({
           error={errors.weeklyHours?.message}
         />
       </Section>
+
+      <AssignmentCategoriesSection
+        roleTypeId={roleTypeId}
+        onRoleTypeChange={id =>
+          setValue('roleTypeId', id, {
+            shouldDirty: true,
+            shouldValidate: true,
+          })
+        }
+        changes={categoryChanges}
+        onChange={setCategoryChanges}
+      />
 
       {/* ── Timeline ── */}
       <Section icon={<CalendarDays size={14} />} title="Timeline">

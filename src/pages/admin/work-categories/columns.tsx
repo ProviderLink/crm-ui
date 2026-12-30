@@ -3,14 +3,14 @@ import { PenLineIcon, Trash2Icon } from 'lucide-react';
 
 import { RowActions } from '@/components/shared/RowActions';
 import { Button } from '@/components/ui/button';
-import type { IWorkCategory, RoleClients } from '@/types/work-category';
+import type { IRoleType, IWorkCategory } from '@/types/work-category';
 
 export function buildWorkCategoryColumns({
-  roleClients,
+  roleTypes,
   onEdit,
   onRemove,
 }: {
-  roleClients: RoleClients;
+  roleTypes: IRoleType[];
   onEdit: (category: IWorkCategory) => void;
   onRemove: (category: IWorkCategory) => void;
 }): ColumnDef<IWorkCategory>[] {
@@ -29,15 +29,19 @@ export function buildWorkCategoryColumns({
       enableSorting: false,
       meta: { fill: true },
       cell: ({ row }) => {
-        const roles = row.original.roles.map(role => {
-          const clients = roleClients[role] ?? [];
-          return clients.length > 0 ? `${role} (${clients.join(', ')})` : role;
-        });
-        return roles.length === 0 ? (
-          <span className="text-sm text-muted-foreground">Every role</span>
-        ) : (
-          <p className="line-clamp-2 text-sm" title={roles.join('\n')}>
-            {roles.join(', ')}
+        const { scope, roleTypeIds } = row.original;
+        if (scope !== 'roles')
+          return (
+            <span className="text-sm text-muted-foreground">
+              {scope === 'all' ? 'Every role' : 'Chosen assignments only'}
+            </span>
+          );
+        const names = roleTypes
+          .filter(r => roleTypeIds.includes(r._id))
+          .map(r => r.name);
+        return (
+          <p className="line-clamp-2 text-sm" title={names.join('\n')}>
+            {names.join(', ')}
           </p>
         );
       },
