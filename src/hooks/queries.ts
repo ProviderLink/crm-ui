@@ -8,7 +8,6 @@ import { getDashboardStats } from '@/services/admin.service';
 import {
   getAllAssignments,
   getAssignment,
-  getAssignmentTasks,
   getMyAllAssignments,
   getMyAssignments,
 } from '@/services/assignments.service';
@@ -94,8 +93,6 @@ export const QK = {
   assignmentsAll: ['assignments'] as const,
   assignmentLists: ['assignments', 'all'] as const,
   scorecardsAll: ['scorecards'] as const,
-  assignmentTasks: (id?: string) =>
-    ['assignments', 'tasks', id ?? 'none'] as const,
   assignmentDetail: (id: string) => ['assignments', 'detail', id] as const,
   clientAccount: (clientId?: string) =>
     ['client-account', clientId ?? 'none'] as const,
@@ -457,15 +454,6 @@ export function useAssignmentCategoriesQuery(assignmentId?: string) {
     queryFn: () => getAssignmentCategories(assignmentId!),
     enabled: !!assignmentId,
     refetchOnMount: 'always',
-  });
-}
-
-/** Tasks from the job post of one of the VA's assignments. */
-export function useAssignmentTasksQuery(assignmentId?: string) {
-  return useQuery({
-    queryKey: QK.assignmentTasks(assignmentId),
-    queryFn: () => getAssignmentTasks(assignmentId!),
-    enabled: !!assignmentId,
   });
 }
 

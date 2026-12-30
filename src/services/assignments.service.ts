@@ -43,14 +43,6 @@ export async function getAssignment(id: string): Promise<IAssignment> {
   return data.data;
 }
 
-/** VA — tasks from the ATS job post behind one of their assignments. */
-export async function getAssignmentTasks(id: string): Promise<string[]> {
-  const { data } = await api.get<{ data: string[] }>(
-    `/crm/assignments/${id}/tasks`
-  );
-  return data.data;
-}
-
 export async function createAssignment(
   payload: CreateAssignmentPayload
 ): Promise<IAssignment> {

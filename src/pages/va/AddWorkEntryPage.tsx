@@ -37,7 +37,6 @@ import {
   FormPageSkeleton,
 } from './form-page';
 import { EodNotice } from './EodNotice';
-import { TaskField } from './TaskField';
 import { addWorkEntrySchema, type AddWorkEntryForm } from './work-entry-schema';
 
 type FormData = AddWorkEntryForm;
@@ -87,6 +86,7 @@ function AddWorkEntryForm({
       entryDate: today,
       entryTime: nowTimeInZone(timezone),
       status: 'completed',
+      taskDescription: '',
     },
   });
 
@@ -98,11 +98,6 @@ function AddWorkEntryForm({
       setValue('assignmentId', assignments[0]._id);
     }
   }, [assignments, setValue]);
-
-  // Each role has its own tasks, so another role starts the task over.
-  useEffect(() => {
-    setValue('taskDescription', '');
-  }, [assignmentId, setValue]);
 
   async function onSubmit(data: FormData) {
     if (await save.run(data)) void navigate('/va/work/history');
@@ -228,19 +223,19 @@ function AddWorkEntryForm({
 
           {/* ── Task ── */}
           <Section icon={<FileText size={14} />} title="Task">
-            <Controller
-              control={control}
-              name="taskDescription"
-              render={({ field }) => (
-                <TaskField
-                  key={assignmentId}
-                  assignmentId={assignmentId}
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.taskDescription?.message}
-                />
-              )}
-            />
+            <Field
+              label="Task"
+              hint="Be specific — what did you do?"
+              error={errors.taskDescription?.message}
+            >
+              <Textarea
+                aria-label="Task"
+                placeholder="e.g. Updated patient records in Epic"
+                className="resize-none"
+                rows={3}
+                {...register('taskDescription')}
+              />
+            </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Status" error={errors.status?.message}>

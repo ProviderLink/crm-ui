@@ -3,12 +3,14 @@ import { PenLineIcon, Trash2Icon } from 'lucide-react';
 
 import { RowActions } from '@/components/shared/RowActions';
 import { Button } from '@/components/ui/button';
-import type { IWorkCategory } from '@/types/work-category';
+import type { IWorkCategory, RoleClients } from '@/types/work-category';
 
 export function buildWorkCategoryColumns({
+  roleClients,
   onEdit,
   onRemove,
 }: {
+  roleClients: RoleClients;
   onEdit: (category: IWorkCategory) => void;
   onRemove: (category: IWorkCategory) => void;
 }): ColumnDef<IWorkCategory>[] {
@@ -27,7 +29,10 @@ export function buildWorkCategoryColumns({
       enableSorting: false,
       meta: { fill: true },
       cell: ({ row }) => {
-        const { roles } = row.original;
+        const roles = row.original.roles.map(role => {
+          const clients = roleClients[role] ?? [];
+          return clients.length > 0 ? `${role} (${clients.join(', ')})` : role;
+        });
         return roles.length === 0 ? (
           <span className="text-sm text-muted-foreground">Every role</span>
         ) : (

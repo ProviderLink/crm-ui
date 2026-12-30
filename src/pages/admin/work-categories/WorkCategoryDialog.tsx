@@ -17,16 +17,18 @@ import { QK } from '@/hooks/queries';
 import { useApiMutation } from '@/hooks/use-api-mutation';
 import { getApiError } from '@/lib/api-error';
 import { saveWorkCategory } from '@/services/work-categories.service';
-import type { IWorkCategory } from '@/types/work-category';
+import type { IWorkCategory, RoleClients } from '@/types/work-category';
 
 /** Adds a category, or edits the given one. Mount it per opening. */
 export function WorkCategoryDialog({
   category,
   roles,
+  roleClients,
   onClose,
 }: {
   category?: IWorkCategory;
   roles: string[];
+  roleClients: RoleClients;
   onClose: () => void;
 }) {
   const [name, setName] = useState(category?.name ?? '');
@@ -50,7 +52,9 @@ export function WorkCategoryDialog({
     everyRole || chosen.size > 0 ? undefined : 'Choose at least one role';
 
   const query = search.trim().toLowerCase();
-  const shown = roles.filter(r => r.toLowerCase().includes(query));
+  const shown = roles.filter(r =>
+    [r, ...(roleClients[r] ?? [])].some(t => t.toLowerCase().includes(query))
+  );
   const allShownChosen = shown.length > 0 && shown.every(r => chosen.has(r));
 
   function toggle(names: string[], on: boolean) {
@@ -128,8 +132,8 @@ export function WorkCategoryDialog({
                 <SearchInput
                   value={search}
                   onChange={setSearch}
-                  placeholder="Search roles…"
-                  label="Search roles"
+                  placeholder="Search roles or clients…"
+                  label="Search roles or clients"
                   className="flex-1"
                 />
                 <Button
@@ -158,7 +162,14 @@ export function WorkCategoryDialog({
                         checked={chosen.has(role)}
                         onCheckedChange={v => toggle([role], v === true)}
                       />
-                      <span className="min-w-0 break-words">{role}</span>
+                      <span className="min-w-0 break-words">
+                        {role}
+                        {!!roleClients[role]?.length && (
+                          <span className="block text-xs text-muted-foreground">
+                            {roleClients[role].join(', ')}
+                          </span>
+                        )}
+                      </span>
                     </label>
                   ))
                 )}

@@ -5,10 +5,14 @@ export interface IWorkCategory {
   roles: string[];
 }
 
+/** The names of the clients that have each role. */
+export type RoleClients = Record<string, string[]>;
+
 export type WorkCategoryPayload = Omit<IWorkCategory, '_id'>;
 
 export interface WorkCategoryList {
   categories: IWorkCategory[];
   /** Every job role a category can be limited to. */
   roles: string[];
+  roleClients: RoleClients;
 }

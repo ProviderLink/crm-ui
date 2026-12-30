@@ -30,8 +30,12 @@ export default function WorkCategoriesPage() {
 
   const columns = useMemo(
     () =>
-      buildWorkCategoryColumns({ onEdit: setEditing, onRemove: setRemoving }),
-    []
+      buildWorkCategoryColumns({
+        roleClients: data?.roleClients ?? {},
+        onEdit: setEditing,
+        onRemove: setRemoving,
+      }),
+    [data?.roleClients]
   );
 
   return (
@@ -42,6 +46,7 @@ export default function WorkCategoriesPage() {
             <WorkCategoryDialog
               category={editing === 'new' ? undefined : editing}
               roles={data?.roles ?? []}
+              roleClients={data?.roleClients ?? {}}
               onClose={() => setEditing(null)}
             />
           )}

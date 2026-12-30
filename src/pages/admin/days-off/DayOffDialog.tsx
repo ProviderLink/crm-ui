@@ -77,6 +77,7 @@ export function DayOffDialog({
       !isHoliday || everyClient || chosen.size > 0
         ? undefined
         : 'Choose at least one client',
+    note: note.trim() ? undefined : 'Note is required',
   };
   const shownError = (error?: string) => (tried ? error : undefined);
 
@@ -229,13 +230,15 @@ export function DayOffDialog({
             </Field>
           )}
 
-          <Field label="Note (optional)">
+          <Field label="Note" error={shownError(errors.note)}>
             <Input
               value={note}
               onChange={e => setNote(e.target.value)}
               maxLength={200}
               aria-label="Note"
-              placeholder={isHoliday ? 'e.g. New Year’s Day' : ''}
+              placeholder={
+                isHoliday ? 'e.g. New Year’s Day' : 'e.g. Approved PTO'
+              }
             />
           </Field>
 

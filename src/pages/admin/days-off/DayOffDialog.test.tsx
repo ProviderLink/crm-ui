@@ -51,6 +51,8 @@ const open = (dayOff?: IDayOff) =>
   );
 const setDay = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const setNote = (value: string) =>
+  fireEvent.change(screen.getByLabelText('Note'), { target: { value } });
 const save = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -63,6 +65,7 @@ describe('DayOffDialog', () => {
     expect(run).not.toHaveBeenCalled();
     expect(screen.getByText('Choose the first day')).toBeTruthy();
     setDay('First day', '2027-01-01');
+    setNote('New Year');
     save();
     await waitFor(() =>
       expect(run).toHaveBeenCalledWith({
@@ -70,7 +73,7 @@ describe('DayOffDialog', () => {
         type: 'holiday',
         from: '2027-01-01',
         to: '2027-01-01',
-        note: '',
+        note: 'New Year',
         clientIds: [],
       })
     );
@@ -79,6 +82,7 @@ describe('DayOffDialog', () => {
   it('needs a client when it is not for every one', async () => {
     open();
     setDay('First day', '2027-01-18');
+    setNote('MLK Day');
     fireEvent.click(screen.getByLabelText('For every client'));
     save();
     expect(screen.getByText('Choose at least one client')).toBeTruthy();
@@ -86,6 +90,15 @@ describe('DayOffDialog', () => {
     save();
     await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
     expect(run.mock.calls[0]![0]).toMatchObject({ clientIds: ['c2'] });
+  });
+
+  it('needs a note', () => {
+    open();
+    setDay('First day', '2027-01-01');
+    setNote('  ');
+    save();
+    expect(run).not.toHaveBeenCalled();
+    expect(screen.getByText('Note is required')).toBeTruthy();
   });
 
   it('refuses a last day before the first', () => {

@@ -29,7 +29,6 @@ import {
 import { Field, Section } from '@/components/shared/form-layout';
 import { CategorySelect } from '../CategorySelect';
 import { DurationPresets } from '../duration-presets';
-import { TaskField } from '../TaskField';
 import {
   editWorkEntrySchema,
   type EditWorkEntryForm as EditWorkEntryFormValues,
@@ -205,18 +204,19 @@ export function EditWorkEntryForm({
             </Field>
           </div>
 
-          <Controller
-            control={control}
-            name="taskDescription"
-            render={({ field }) => (
-              <TaskField
-                assignmentId={entry.assignmentId}
-                value={field.value}
-                onChange={field.onChange}
-                error={errors.taskDescription?.message}
-              />
-            )}
-          />
+          <Field
+            label="Task"
+            hint="Be specific — what did you do?"
+            error={errors.taskDescription?.message}
+          >
+            <Textarea
+              aria-label="Task"
+              placeholder="e.g. Updated patient records in Epic"
+              className="resize-none"
+              rows={3}
+              {...register('taskDescription')}
+            />
+          </Field>
         </Section>
 
         <Section icon={<StickyNote size={14} />} title="Notes" optional>
